@@ -38,7 +38,7 @@ const CATEGORY_HINTS = [
     ['automation', /browser|automation|scrape|crawl|workflow|cli/i],
     ['video', /video|remotion|ffmpeg|clip/i],
     ['planning', /plan|design doc|spec|brainstorm|requirements/i],
-    ['dev quality', /test|debug|refactor|architecture|review|security/i],
+    ['dev-quality', /test|debug|refactor|architecture|review|security/i],
 ];
 
 async function text(target, headers = {}) {
@@ -271,7 +271,8 @@ for (const candidate of candidates) {
             source: `${candidate.url} and the GitHub API`,
             checked_on: today(),
         },
-        quality: null,
+        // No quality check has been run on a skill the job just found; an empty record says that.
+        quality: {},
         trend: { direction: 'steady', note: 'First reading; no earlier count to compare with.' },
         license: licence,
         opinions: [],
