@@ -269,7 +269,12 @@ for (const candidate of candidates) {
         opinions: [],
         media: null,
         source_key: candidate.sourceKey,
-        provenance: `drafted by the hourly discovery job on ${today()} from the skill's own SKILL.md and the GitHub API; last checked ${today()}`,
+        provenance: {
+            drafted_by: 'hourly discovery job',
+            drafted_on: today(),
+            last_checked: today(),
+            sources: ['skills.sh directory page', 'GitHub API', 'the skill SKILL.md'],
+        },
     });
     if (rows.length >= LIMIT) break;
 }
