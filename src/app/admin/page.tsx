@@ -330,41 +330,6 @@ export default function AdminPage() {
         }
     }
 
-    async function uploadShot(file?: File) {
-        if (!supabase || !buildDraft || !file) return;
-        setError(null);
-        const { data: sess } = await supabase.auth.getSession();
-        const token = sess.session?.access_token;
-        const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        if (!token || !base) {
-            setError('Not signed in, so the upload was refused.');
-            return;
-        }
-        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
-        const key = `gallery/${buildDraft.skill_id || 'build'}-${Date.now()}.${ext}`;
-        const bytes = await file.arrayBuffer();
-        let res: Response;
-        try {
-            res = await fetch(`${base}/storage/v1/object/${key}`, {
-                method: 'POST',
-                headers: {
-                    authorization: `Bearer ${token}`,
-                    'content-type': file.type || 'image/png',
-                },
-                body: bytes,
-            });
-        } catch (err) {
-            setError(`Upload failed before the request left: ${(err as Error).message}`);
-            return;
-        }
-        if (!res.ok) {
-            setError(`Upload failed: ${res.status} ${(await res.text()).slice(0, 140)}`);
-            return;
-        }
-        setBuildDraft({ ...buildDraft, screenshot: `${base}/storage/v1/object/public/${key}` });
-        setNote('Screenshot uploaded. Save the build to keep it.');
-    }
-
     async function setBuildStatus(build: Build, status: Status) {
         if (!supabase) return;
         const { error: err } = await supabase.from('builds').update({ status }).eq('id', build.id);
@@ -1149,22 +1114,9 @@ export default function AdminPage() {
                                     label="Screenshot URL"
                                     value={buildDraft.screenshot ?? ''}
                                     onChange={(v) => setBuildDraft({ ...buildDraft, screenshot: v })}
-                                    hint="paste a URL, or upload a file below"
+                                    hint="leave blank and the card shows no screenshot"
                                 />
                             </div>
-                            <label className="block">
-                                <span className="ui text-[12px] text-ink-2">Upload a screenshot</span>
-                                <input
-                                    type="file"
-                                    accept="image/png,image/jpeg,image/webp"
-                                    onChange={(e) => void uploadShot(e.target.files?.[0])}
-                                    className="ui mt-1 block w-full text-[12px] text-ink-2"
-                                />
-                                <span className="ui mt-1 block text-[11px] text-ink-3">
-                                    Goes to the public gallery bucket and fills the URL field above. Leave both blank and the card shows no
-                                    screenshot.
-                                </span>
-                            </label>
                             <Area label="Note" value={buildDraft.note ?? ''} onChange={(v) => setBuildDraft({ ...buildDraft, note: v })} hint="one line about what it does" />
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
