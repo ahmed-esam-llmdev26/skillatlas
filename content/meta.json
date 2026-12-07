@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "batch": 1,
+    "version": 2,
+    "title": "Agent Skills catalogue - first batch",
+    "compiled_on": "2026-12-07",
+    "compiled_by": "Instinct research task",
+    "scope": "Installable agent skills that ship as SKILL.md packages (Claude Code, Codex, Cursor, Gemini CLI and 70+ agents). Not general AI libraries or MCP servers.",
+    "what_is_a_skill": "A folder with a SKILL.md file (YAML frontmatter: name + description, then instructions). Optional scripts/, references/, assets/. Agents load name+description at startup and read the full file only when a task matches (progressive disclosure). Source: agentskills.io, read 2026-12-07.",
+    "ecosystem_size": {
+      "tracked_skills_agent2l": 61905,
+      "tracked_skills_skillleaderboard": 45600,
+      "indexed_claudeskills_info": 42828,
+      "note": "Counts are per-directory, not one canonical registry. skills.sh is the registry the install counts come from."
+    },
+    "ranking_caveat": "Install count alone is a weak quality signal. Independent blind test of 574 popular skills (skilldemo.ai, read 2026-12-07): 102 beat the no-skill baseline, 319 did not. Every entry therefore carries several signals, not one.",
+    "v2_added": "Verbatim user opinions with permalinks, per-entry licence from the GitHub licence API, and a screenshot per entry captured from the skill's skills.sh page.",
+    "sources_used": [
+      {
+        "id": "openskills",
+        "url": "https://openskills.app/skills",
+        "read_on": "2026-12-07",
+        "page_updated": "2026-12-06",
+        "gives": "installs, weekly install delta, repo stars, audit flag, official/community badge"
+      },
+      {
+        "id": "linkly",
+        "url": "https://linkly.ai/skills/trending",
+        "read_on": "2026-12-07",
+        "page_updated": "2026-12-06",
+        "gives": "installs, this week, last week, % change"
+      },
+      {
+        "id": "mcpsorank",
+        "url": "https://mcp.so/rankings/skills",
+        "read_on": "2026-12-07",
+        "gives": "installs (skills.sh mirror)"
+      },
+      {
+        "id": "skillland",
+        "url": "https://skillland.io/best",
+        "read_on": "2026-12-07",
+        "page_updated": "2026-11-30",
+        "gives": "A-F validator score, installs"
+      },
+      {
+        "id": "skilldemo",
+        "url": "https://skilldemo.ai/skills/",
+        "read_on": "2026-12-07",
+        "gives": "blind head-to-head test result per skill"
+      },
+      {
+        "id": "topcompare",
+        "url": "https://top-agent-skills.com/compare-skills",
+        "read_on": "2026-12-07",
+        "gives": "head-to-head verdicts for overlapping skills"
+      },
+      {
+        "id": "skills_sh",
+        "url": "https://skills.sh",
+        "read_on": "2026-12-07",
+        "gives": "canonical install command, SKILL.md, install count, audit badges per skill page"
+      },
+      {
+        "id": "agentskills",
+        "url": "https://agentskills.io",
+        "read_on": "2026-12-07",
+        "gives": "the open standard / spec"
+      },
+      {
+        "id": "reddit",
+        "url": "https://www.reddit.com",
+        "read_on": "2026-12-07",
+        "gives": "verbatim user comments, quoted with permalinks and upvote scores at read time"
+      },
+      {
+        "id": "github_api",
+        "url": "https://api.github.com",
+        "read_on": "2026-12-07",
+        "gives": "SPDX licence id per repository"
+      }
+    ]
+  },
+  "trending_now": {
+    "source": "linkly.ai/skills/trending (2026-12-06) + openskills.app (2026-12-06)",
+    "top_weekly_gainers": [
+      {
+        "skill": "ai-video-generation (beltsh)",
+        "weekly": 200425,
+        "note": "+31.3% - biggest absolute gainer"
+      },
+      {
+        "skill": "design-mobile-apps (designed-by-ai)",
+        "weekly": 134993
+      },
+      {
+        "skill": "agent-browser (vercel-labs)",
+        "weekly": 120000
+      },
+      {
+        "skill": "ui-design (uxpilot-ai)",
+        "weekly": 118362,
+        "note": "new this week, zero last week"
+      },
+      {
+        "skill": "hyperframes (heygen-com)",
+        "weekly": 110000
+      },
+      {
+        "skill": "find-skills (vercel-labs)",
+        "weekly": 108632
+      }
+    ],
+    "pattern": "The fastest risers are video, design and browser automation - the skills that produce something visible. Coding-discipline skills grow slower but hold their installs.",
+    "warning": "Several of the top weekly gainers come from high-volume content-farm repos (beltsh, whytryharder, 101-skills) that ship dozens of skills at once. High installs there reflect repo bundling, not per-skill merit."
+  }
+}

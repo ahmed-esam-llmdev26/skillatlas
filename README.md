@@ -1,0 +1,37 @@
+# SkillAtlas
+
+A catalogue of installable AI agent skills: what each one does, how to install it, how popular it really is, and when to pick it over the skill it overlaps with.
+
+Built because the skills ecosystem grew past the point where install counts tell you anything useful. A skill with 4 million installs can be a default on-ramp rather than a good tool, and an independent blind test of 574 popular skills found 319 that did not beat a no-skill baseline. Every entry here carries several signals and a source for each one.
+
+## What is in it
+
+- **21 entries across 11 categories.** Discovery, planning, dev quality, design, frontend, data, documents, automation, video, cost, meta.
+- **Five comparison groups** with head-to-head rules: use this when, use that when, for every pair.
+- **Screenshots and verbatim opinions** for most entries, with permalinks. Where nothing could be found, the entry says so instead of filling the space.
+- **Per-entry licence** read from the GitHub licence API. Repositories with no licence file render as all rights reserved, which is the legal default.
+
+## Ranking
+
+`importanceScore` in `src/lib/rank.ts` is a 0-100 number from log installs, log repo stars and the number of quality checks recorded. Weekly movement is a separate axis, shown as installs this week and a percentage when the registry reported one. Popularity is never presented as a quality claim.
+
+## Stack
+
+Next.js 15 (app router, static export), React 19, TypeScript strict, Tailwind, Zod, Vitest.
+
+```
+npm install
+npm run dev        # local
+npm run validate   # schema + cross-reference checks
+npm run test       # vitest
+npm run build      # static export to out/
+npm run ingest     # refresh repo stars from the GitHub API (--write to save)
+```
+
+## Content
+
+`content/skills.json` is the single source. It is validated at import time by `src/lib/schema.ts`, so a bad entry fails the build rather than shipping. `scripts/ingest.mjs` only touches star counts and never overwrites hand-written fields.
+
+## Sources
+
+Install counts and weekly deltas: linkly.ai and openskills.app, read 2026-12-07. Registry: skills.sh. Licence: GitHub licence API. Quality: skillland validator, Agent Trust Hub, Socket and Snyk audit badges where present. Every number on the site carries its source and read date on `/sources`.

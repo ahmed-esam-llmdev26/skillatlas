@@ -1,0 +1,57 @@
+[
+  {
+    "id": "discovery",
+    "label": "Discovery",
+    "description": "Skills that help the agent find other skills or capabilities before it builds something that already exists."
+  },
+  {
+    "id": "meta",
+    "label": "Meta",
+    "description": "Skills for writing, packaging and maintaining skills themselves."
+  },
+  {
+    "id": "planning",
+    "label": "Planning",
+    "description": "Skills that turn a fuzzy idea into a decided plan."
+  },
+  {
+    "id": "dev-quality",
+    "label": "Dev Quality",
+    "description": "Reviewing, debugging and hardening code."
+  },
+  {
+    "id": "design",
+    "label": "Design",
+    "description": "Visual and interaction design decisions."
+  },
+  {
+    "id": "frontend",
+    "label": "Frontend",
+    "description": "Framework-level implementation guidance."
+  },
+  {
+    "id": "data",
+    "label": "Data",
+    "description": "Database and data-modelling practice."
+  },
+  {
+    "id": "documents",
+    "label": "Documents",
+    "description": "Producing and editing office-format files."
+  },
+  {
+    "id": "automation",
+    "label": "Automation",
+    "description": "Driving a browser or a tool end to end."
+  },
+  {
+    "id": "video",
+    "label": "Video",
+    "description": "Programmatic video and motion."
+  },
+  {
+    "id": "cost",
+    "label": "Cost",
+    "description": "Cutting token and model cost without losing the task."
+  }
+]

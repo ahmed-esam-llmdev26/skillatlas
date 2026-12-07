@@ -1,0 +1,124 @@
+[
+  {
+    "group": "planning",
+    "members": [
+      "grill-me",
+      "grill-with-docs",
+      "brainstorming",
+      "writing-plans"
+    ],
+    "pairs": [
+      {
+        "a": "grill-me",
+        "b": "brainstorming",
+        "use_a_when": "You already have a plan and want it stress-tested hard, fast, in conversation.",
+        "use_b_when": "You want a gate: design document, approval, then code. Slower, more ceremony, safer for team work."
+      },
+      {
+        "a": "grill-me",
+        "b": "grill-with-docs",
+        "use_a_when": "The decisions are for you and this session.",
+        "use_b_when": "Other people (or future you) must read why. It writes ADRs and a glossary as it grills."
+      },
+      {
+        "a": "brainstorming",
+        "b": "writing-plans",
+        "use_a_when": "The problem is still fuzzy and approaches are not chosen.",
+        "use_b_when": "The spec is settled and you need 2-5 minute tasks. In Superpowers they run in sequence, not either/or."
+      }
+    ],
+    "verdict": "grill-me for a solo plan you want interrogated; brainstorming when the output must be an approved design; writing-plans only after the design exists."
+  },
+  {
+    "group": "dev-quality",
+    "members": [
+      "systematic-debugging",
+      "tdd",
+      "improve-codebase-architecture",
+      "security-and-hardening"
+    ],
+    "pairs": [
+      {
+        "a": "systematic-debugging",
+        "b": "tdd",
+        "use_a_when": "Something is broken and you do not know why. Root cause first, then a test that pins it.",
+        "use_b_when": "Nothing is broken yet and you are adding behaviour."
+      },
+      {
+        "a": "tdd",
+        "b": "improve-codebase-architecture",
+        "use_a_when": "New feature, existing shape is fine.",
+        "use_b_when": "Tests are painful to write because the modules are shallow and tangled. Fix the seams first, then TDD."
+      },
+      {
+        "a": "improve-codebase-architecture",
+        "b": "security-and-hardening",
+        "use_a_when": "The problem is maintainability and testability.",
+        "use_b_when": "The problem is that untrusted input, auth or money is in the path. Structure will not save you there."
+      }
+    ],
+    "verdict": "These four do not compete, they cover different failure modes: broken, new, unmaintainable, unsafe. Load all four only if the project is large; otherwise pick by the failure you actually have."
+  },
+  {
+    "group": "design",
+    "members": [
+      "frontend-design",
+      "ui-ux-pro-max",
+      "web-design-guidelines",
+      "animation-vocabulary"
+    ],
+    "pairs": [
+      {
+        "a": "frontend-design",
+        "b": "ui-ux-pro-max",
+        "use_a_when": "You want one distinctive look and you will let the agent commit to a point of view.",
+        "use_b_when": "You want a full system - palettes, pairings, stacks - and consistency across many screens more than originality."
+      },
+      {
+        "a": "frontend-design",
+        "b": "web-design-guidelines",
+        "use_a_when": "Nothing exists yet; this is the building skill.",
+        "use_b_when": "It exists and you want an accessibility/UX audit before shipping."
+      },
+      {
+        "a": "ui-ux-pro-max",
+        "b": "web-design-guidelines",
+        "use_a_when": "You need guidance while building.",
+        "use_b_when": "You need a verdict on what is already built."
+      }
+    ],
+    "verdict": "Build with frontend-design for taste or ui-ux-pro-max for breadth; check with web-design-guidelines; add animation-vocabulary only when motion words keep getting misread. Both build skills scored 15/20 in the blind test - popular, not magic."
+  },
+  {
+    "group": "video",
+    "members": [
+      "hyperframes",
+      "remotion-best-practices"
+    ],
+    "pairs": [
+      {
+        "a": "hyperframes",
+        "b": "remotion-best-practices",
+        "use_a_when": "You want video from HTML/CSS, Apache-2.0, and no React in the pipeline.",
+        "use_b_when": "The project is already React/TypeScript and you want the Remotion model. Check the Remotion licence before commercial use."
+      }
+    ],
+    "verdict": "Two decisions, per top-agent-skills: licence (Apache-2.0 vs the Remotion licence) and authoring language (HTML vs React). Pick on those, not on installs."
+  },
+  {
+    "group": "discovery-vs-creation",
+    "members": [
+      "find-skills",
+      "skill-creator"
+    ],
+    "pairs": [
+      {
+        "a": "find-skills",
+        "b": "skill-creator",
+        "use_a_when": "The capability is probably generic and someone already packaged it.",
+        "use_b_when": "It is specific to your workflow, or the existing ones do not fit, and you want evals to prove yours helps."
+      }
+    ],
+    "verdict": "Search before you build. Build with skill-creator only when search comes back empty or wrong, because an unevaluated skill is just prompt bloat."
+  }
+]

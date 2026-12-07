@@ -1,0 +1,1040 @@
+[
+  {
+    "id": "find-skills",
+    "name": "find-skills",
+    "author": "vercel-labs",
+    "category": "discovery",
+    "one_liner": "Makes the agent search the skills ecosystem before it builds something that already exists.",
+    "what_it_is": "Discovery skill. Teaches the agent to check skills.sh and run `npx skills find <query>`, then recommend installs weighted by install count, source reputation (Vercel, Anthropic) and GitHub stars.",
+    "use_when": "You ask for a capability and do not know whether a skill already covers it.",
+    "install": "npx skills add https://github.com/vercel-labs/skills --skill find-skills",
+    "links": {
+      "repo": "https://github.com/vercel-labs/skills",
+      "skill_page": "https://skills.sh/vercel-labs/skills/find-skills",
+      "registry": "https://skills.sh"
+    },
+    "popularity": {
+      "installs": 4690941,
+      "installs_weekly": 108632,
+      "installs_last_week": 112607,
+      "weekly_change_pct": -3.5,
+      "source": "linkly (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "quality": {
+      "validator": "A/100 (skillland, 2026-11-30)",
+      "audit": "passes checks"
+    },
+    "trend": {
+      "direction": "flat",
+      "note": "Huge base, weekly gain shrinking slightly. It is the default on-ramp, not a rising star."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository vercel-labs/skills",
+      "source": "https://api.github.com/repos/vercel-labs/skills/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/find-skills.png",
+      "alt": "skills.sh page for find-skills showing the npx install command, summary and install count",
+      "credit": "Screenshot of https://skills.sh/vercel-labs/skills/find-skills, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "they're already dependencies, treat them like ones. a skill is just a `SKILL.md` plus scripts that run with your shell and repo access, so reading the code is the only thing that actually closes the hole. vendor into your repo, pin to a commit hash not a branch, and grep the scripts for `curl`, `eval`, and anything touching `.env` or `~/.ssh`.",
+        "author": "u/Far-Surprise7773",
+        "platform": "reddit r/claudeskills",
+        "url": "https://www.reddit.com/r/claudeskills/comments/1vr0uwi/i_like_skillssh_but_im_not_comfortable_using_it/p4dpxuj/",
+        "score_at_read": 1,
+        "stance": "caution",
+        "scope_note": "About installing from the skills.sh registry in general, not this skill's behaviour."
+      }
+    ]
+  },
+  {
+    "id": "skill-creator",
+    "name": "skill-creator",
+    "author": "anthropics",
+    "category": "meta",
+    "one_liner": "Builds a new skill, then measures whether it actually helps with evals and benchmarks.",
+    "what_it_is": "Official Anthropic skill for the whole skill lifecycle: capture intent, draft SKILL.md, generate test prompts, run with and without the skill in parallel, produce an HTML review of pass rates, latency and token cost, then optimize the description against 20 trigger/non-trigger queries.",
+    "use_when": "You want your own skill (e.g. one for this dashboard project) and you want proof it works.",
+    "install": "npx skills add https://github.com/anthropics/skills --skill skill-creator",
+    "links": {
+      "repo": "https://github.com/anthropics/skills",
+      "skill_page": "https://skills.sh/anthropics/skills/skill-creator"
+    },
+    "popularity": {
+      "installs": 453000,
+      "installs_weekly": 8200,
+      "source": "openskills (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "quality": {
+      "badge": "Anthropic official"
+    },
+    "trend": {
+      "direction": "steady",
+      "note": "Grows slowly but it is the only entry here that evaluates other skills."
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "scope": "skills/skill-creator/LICENSE.txt in anthropics/skills",
+      "source": "https://raw.githubusercontent.com/anthropics/skills/main/skills/skill-creator/LICENSE.txt",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/skill-creator.png",
+      "alt": "skills.sh page for skill-creator with install command and summary of the eval workflow",
+      "credit": "Screenshot of https://skills.sh/anthropics/skills/skill-creator, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "I ran the new Skill Creator against my title generation skill. 100% eval pass rate with the skill vs 60% without it.",
+        "author": "OP of r/ClaudeCode thread (author handle not captured in the fetched page)",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1rqohta/i_ran_the_new_skill_creator_against_my_title/",
+        "score_at_read": 1,
+        "stance": "positive",
+        "scope_note": "Post title states the result; the body describes pointing the tool at an existing title-generation skill."
+      }
+    ]
+  },
+  {
+    "id": "grill-me",
+    "name": "grill-me",
+    "author": "mattpocock",
+    "category": "planning",
+    "one_liner": "Interviews you about a plan until every open decision is closed.",
+    "what_it_is": "Walks the decision tree branch by branch, reads the codebase to answer what code can answer, and refuses to move on while a decision is still vague.",
+    "use_when": "The plan is half-formed and you want to be interrogated before code gets written.",
+    "install": "npx skills add https://github.com/mattpocock/skills --skill grill-me",
+    "links": {
+      "repo": "https://github.com/mattpocock/skills",
+      "skill_page": "https://skills.sh/mattpocock/skills/grill-me"
+    },
+    "popularity": {
+      "installs": 1668167,
+      "installs_weekly": 46600,
+      "source": "linkly total + openskills weekly (2026-12-06)",
+      "checked_on": "2026-12-07",
+      "repo_stars": 341269
+    },
+    "quality": {
+      "blind_test": "2/3 wins vs baseline (skilldemo)",
+      "validator": "A/100 (skillland)"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+4.3% week over week (linkly). Part of the largest single-author skill repo (341k stars)."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository mattpocock/skills",
+      "source": "https://api.github.com/repos/mattpocock/skills/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/grill-me.png",
+      "alt": "skills.sh page for grill-me with install command, summary and install count",
+      "credit": "Screenshot of https://skills.sh/mattpocock/skills/grill-me, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "10/10, I found grill-me is single handedly the best method to begin any medium to large sized project. Proper planning early saves a *lot* of time later.",
+        "author": "u/Crinkez",
+        "platform": "reddit r/claudeskills",
+        "url": "https://www.reddit.com/r/claudeskills/comments/1wroct2/how_do_you_rate_matt_peacocks_grillme_skill/pcervhs/",
+        "score_at_read": 20,
+        "stance": "positive"
+      },
+      {
+        "quote": "It was more useful 3 or 6 months ago, still good but opus asks good questions",
+        "author": "u/Historical_Today5072",
+        "platform": "reddit r/claudeskills",
+        "url": "https://www.reddit.com/r/claudeskills/comments/1wroct2/how_do_you_rate_matt_peacocks_grillme_skill/pce5mm2/",
+        "score_at_read": 26,
+        "stance": "mixed"
+      }
+    ]
+  },
+  {
+    "id": "grill-with-docs",
+    "name": "grill-with-docs",
+    "author": "mattpocock",
+    "category": "planning",
+    "one_liner": "Same interrogation, but it writes ADRs and a glossary as you go.",
+    "what_it_is": "grill-me plus artifacts: architectural decision records and a CONTEXT.md glossary, so the decisions survive the conversation.",
+    "use_when": "The plan is long-lived or shared with other people and the reasoning must be written down.",
+    "install": "npx skills add https://github.com/mattpocock/skills --skill grill-with-docs",
+    "links": {
+      "repo": "https://github.com/mattpocock/skills",
+      "skill_page": "https://skills.sh/mattpocock/skills/grill-with-docs"
+    },
+    "popularity": {
+      "installs": 1419515,
+      "installs_weekly": 36900,
+      "source": "linkly total + openskills weekly (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+7% week over week (linkly)."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository mattpocock/skills",
+      "source": "https://api.github.com/repos/mattpocock/skills/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/grill-with-docs.png",
+      "alt": "skills.sh page for grill-with-docs with install command and summary",
+      "credit": "Screenshot of https://skills.sh/mattpocock/skills/grill-with-docs, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "Way finder is for bigger tasks I believe and has that cool feature with the fog of war. Grill-with-docs is the \"better\" grill me which also writes ards and uses a context file.",
+        "author": "u/OnePunchWolf",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1w89udt/matt_pocock_skills_grilling_and_wayfinder_how_is/p812gfy/",
+        "score_at_read": 33,
+        "stance": "positive"
+      },
+      {
+        "quote": "Grill-with-docs is really great. For smaller features/issues, I just use \"quick-plan\" and \"quick-implement\" skills that I made",
+        "author": "u/lazuli_s",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1w89udt/matt_pocock_skills_grilling_and_wayfinder_how_is/p825l7b/",
+        "score_at_read": 5,
+        "stance": "positive"
+      }
+    ]
+  },
+  {
+    "id": "brainstorming",
+    "name": "brainstorming",
+    "author": "obra (Superpowers)",
+    "category": "planning",
+    "one_liner": "Hard gate: no code until a design is written and approved.",
+    "what_it_is": "Nine steps - context, questions, approaches, design, spec, review loop, sign-off - and it ends by handing off to writing-plans. Part of the Superpowers methodology pack.",
+    "use_when": "You want a design document and an explicit approval step before implementation starts.",
+    "install": "npx skills add https://github.com/obra/superpowers --skill brainstorming",
+    "links": {
+      "repo": "https://github.com/obra/superpowers",
+      "skill_page": "https://skills.sh/obra/superpowers/brainstorming"
+    },
+    "popularity": {
+      "installs": 457000,
+      "installs_weekly": 11500,
+      "source": "openskills (2026-12-06)",
+      "checked_on": "2026-12-07",
+      "repo_stars": 333905
+    },
+    "quality": {
+      "audit": "audit warning on openskills"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+3.3% (linkly)."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository obra/superpowers",
+      "source": "https://api.github.com/repos/obra/superpowers/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/brainstorming.png",
+      "alt": "skills.sh page for the Superpowers brainstorming skill with install command",
+      "credit": "Screenshot of https://skills.sh/obra/superpowers/brainstorming, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "I use superpowers brainstorming. It creates a design with tests. Once I approve it, it writes the code and tests.",
+        "author": "u/sfboots",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1tmkyab/how_are_you_managing_to_do_tdd_with_claude_code/onnjl8a/",
+        "score_at_read": 2,
+        "stance": "positive"
+      },
+      {
+        "quote": "I took superpowers out of my skills and fable has been a WIZARD after removing it. Fable doesent need any general skills IMO and will make it drag and burn tokens.",
+        "author": "u/Kick_Ice_NDR-fridge",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1uyy7y1/obrasuperpowers_overkill/oy3auhb/",
+        "score_at_read": 3,
+        "stance": "negative",
+        "scope_note": "About the Superpowers pack as a whole."
+      }
+    ]
+  },
+  {
+    "id": "writing-plans",
+    "name": "writing-plans",
+    "author": "obra (Superpowers)",
+    "category": "planning",
+    "one_liner": "Turns a settled spec into 2-5 minute testable steps.",
+    "what_it_is": "Decomposes requirements into bite-sized tasks, each following red-green-refactor and ending in a commit.",
+    "use_when": "The design is agreed and you need an execution plan an agent can follow without judgement.",
+    "install": "npx skills add https://github.com/obra/superpowers --skill writing-plans",
+    "links": {
+      "repo": "https://github.com/obra/superpowers",
+      "skill_page": "https://skills.sh/obra/superpowers/writing-plans"
+    },
+    "popularity": {
+      "installs": 329000,
+      "installs_weekly": 10300,
+      "source": "openskills (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "quality": {
+      "blind_test": "3/3 wins vs baseline (skilldemo)"
+    },
+    "trend": {
+      "direction": "up"
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository obra/superpowers",
+      "source": "https://api.github.com/repos/obra/superpowers/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/writing-plans.png",
+      "alt": "skills.sh page for the Superpowers writing-plans skill with install command",
+      "credit": "Screenshot of https://skills.sh/obra/superpowers/writing-plans, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "Honestly the best skills are the ones you build and maintain yourself. A boilerplate package like superpowers is written to be broadly useful for a lot of different people and workflows, which means it defaults to firing more often and doing more than you specifically need.",
+        "author": "u/actvt_io",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1uyy7y1/obrasuperpowers_overkill/oy39q5b/",
+        "score_at_read": 4,
+        "stance": "mixed",
+        "scope_note": "About the Superpowers pack as a whole; no comment names writing-plans on its own."
+      }
+    ]
+  },
+  {
+    "id": "systematic-debugging",
+    "name": "systematic-debugging",
+    "author": "obra (Superpowers)",
+    "category": "dev-quality",
+    "one_liner": "No fix before root cause; after three failed fixes it stops and questions the architecture.",
+    "what_it_is": "Four phases: root cause investigation, pattern analysis, hypothesis testing, implementation with tests. Phase 1 blocks any patch.",
+    "use_when": "Something is broken and the last fix did not hold.",
+    "install": "npx skills add https://github.com/obra/superpowers --skill systematic-debugging",
+    "links": {
+      "repo": "https://github.com/obra/superpowers",
+      "skill_page": "https://skills.sh/obra/superpowers/systematic-debugging"
+    },
+    "popularity": {
+      "installs": 364000,
+      "installs_weekly": 12900,
+      "source": "openskills (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "quality": {
+      "validator": "A/100 (skillland)"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+7.9% (linkly)."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository obra/superpowers",
+      "source": "https://api.github.com/repos/obra/superpowers/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/systematic-debugging.png",
+      "alt": "skills.sh page for the Superpowers systematic-debugging skill with install command",
+      "credit": "Screenshot of https://skills.sh/obra/superpowers/systematic-debugging, captured 2026-12-07"
+    },
+    "opinions": []
+  },
+  {
+    "id": "tdd",
+    "name": "tdd",
+    "author": "mattpocock",
+    "category": "dev-quality",
+    "one_liner": "Test-first, vertical slices, behaviour through public APIs.",
+    "what_it_is": "Incremental red-green-refactor with integration-style tests that survive refactors. Different flavour from Superpowers: lighter, less ceremony.",
+    "use_when": "Writing a new feature and you want the tests to define the behaviour first.",
+    "install": "npx skills add https://github.com/mattpocock/skills --skill tdd",
+    "links": {
+      "repo": "https://github.com/mattpocock/skills",
+      "skill_page": "https://skills.sh/mattpocock/skills/tdd"
+    },
+    "popularity": {
+      "installs": 408500,
+      "source": "mcp.so (skills.sh mirror), read 2026-12-07",
+      "checked_on": "2026-12-07"
+    },
+    "trend": {
+      "direction": "steady"
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository mattpocock/skills",
+      "source": "https://api.github.com/repos/mattpocock/skills/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/tdd.png",
+      "alt": "skills.sh page for the tdd skill with install command and summary",
+      "credit": "Screenshot of https://skills.sh/mattpocock/skills/tdd, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "I found this skill for TDD - and from playing with this (https://github.com/mattpocock/skills/blob/main/skills/engineering/tdd/SKILL.md) afternoon it seems quite good. Am i missing any tricks? My (pre ai) workflow was always TDD. With AI it is much harder i found as it will tend to just do it all as one big change.",
+        "author": "OP of r/ClaudeCode thread",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1tmkyab/how_are_you_managing_to_do_tdd_with_claude_code/",
+        "score_at_read": 1,
+        "stance": "positive"
+      }
+    ]
+  },
+  {
+    "id": "improve-codebase-architecture",
+    "name": "improve-codebase-architecture",
+    "author": "mattpocock",
+    "category": "dev-quality",
+    "one_liner": "Finds shallow, tangled modules and proposes refactors that make the code testable.",
+    "what_it_is": "Scans for architectural friction, renders the findings as a visual HTML report, then grills you on whichever one you pick.",
+    "use_when": "The code works but every change hurts, or you inherited a codebase.",
+    "install": "npx skills add https://github.com/mattpocock/skills --skill improve-codebase-architecture",
+    "links": {
+      "repo": "https://github.com/mattpocock/skills",
+      "skill_page": "https://skills.sh/mattpocock/skills/improve-codebase-architecture"
+    },
+    "popularity": {
+      "installs": 1349095,
+      "installs_weekly": 32400,
+      "source": "linkly total + openskills weekly (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+5% (linkly)."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository mattpocock/skills",
+      "source": "https://api.github.com/repos/mattpocock/skills/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/improve-codebase-architecture.png",
+      "alt": "skills.sh page for improve-codebase-architecture with install command",
+      "credit": "Screenshot of https://skills.sh/mattpocock/skills/improve-codebase-architecture, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "\"improve-codebase-architecture\" skill is terrible after \"grill-me\" added to it.",
+        "author": "GitHub issue author (title quoted verbatim)",
+        "platform": "github mattpocock/skills issue 274",
+        "url": "https://github.com/mattpocock/skills/issues/274",
+        "score_at_read": null,
+        "stance": "negative",
+        "scope_note": "Issue title; the complaint is that the skill changed after a grill-me step was folded in."
+      },
+      {
+        "quote": "A/B test: /improve-codebase-architecture vs. a plain prompt on Opus 5.5 found no gain in report quality (2 runs per arm)",
+        "author": "GitHub discussion author (title quoted verbatim)",
+        "platform": "github mattpocock/skills discussion 1247",
+        "url": "https://github.com/mattpocock/skills/discussions/1247",
+        "score_at_read": null,
+        "stance": "negative",
+        "scope_note": "Two runs per arm is a weak sample; treat as a signal to test, not a verdict."
+      }
+    ]
+  },
+  {
+    "id": "security-and-hardening",
+    "name": "security-and-hardening",
+    "author": "addyosmani",
+    "category": "dev-quality",
+    "one_liner": "Threat-model first, then harden anything that touches user input, auth or payments.",
+    "what_it_is": "Security review process for web apps: treat every external input as hostile, every secret as sacred, every auth check as mandatory. Applies to uploads, webhooks, PII.",
+    "use_when": "The code handles real users, money, or third-party callbacks.",
+    "install": "npx skills add https://github.com/addyosmani/agent-skills --skill security-and-hardening",
+    "links": {
+      "repo": "https://github.com/addyosmani/agent-skills",
+      "skill_page": "https://skills.sh/addyosmani/agent-skills/security-and-hardening"
+    },
+    "popularity": {
+      "installs": 99600,
+      "installs_weekly": 5600,
+      "source": "openskills (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "quality": {
+      "audit": "skills.sh audits: Gen Agent Trust Hub PASS, Socket PASS, Snyk WARN (seen on the captured page, 2026-12-07)",
+      "repo_stars": 122900
+    },
+    "trend": {
+      "direction": "up",
+      "note": "Small but consistent; pairs with the same author's code-review skill."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository addyosmani/agent-skills",
+      "source": "https://api.github.com/repos/addyosmani/agent-skills/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/security-and-hardening.png",
+      "alt": "skills.sh page for security-and-hardening with install command",
+      "credit": "Screenshot of https://skills.sh/addyosmani/agent-skills/security-and-hardening, captured 2026-12-07"
+    },
+    "opinions": []
+  },
+  {
+    "id": "frontend-design",
+    "name": "frontend-design",
+    "author": "anthropics",
+    "category": "design",
+    "one_liner": "Gives the agent an actual aesthetic direction so the UI stops looking templated.",
+    "what_it_is": "Official skill that picks a design stance (brutalist, luxury, retro-futurist, organic...) from the brief, then commits to typography, palette via CSS variables, motion and composition. Explicitly avoids default fonts and the big-number-plus-gradient hero.",
+    "use_when": "Starting a new page or redesigning one, and you care how it looks.",
+    "install": "npx skills add https://github.com/anthropics/skills --skill frontend-design",
+    "links": {
+      "repo": "https://github.com/anthropics/skills",
+      "skill_page": "https://skills.sh/anthropics/skills/frontend-design"
+    },
+    "popularity": {
+      "installs": 1213741,
+      "installs_weekly": 38700,
+      "source": "linkly total + openskills weekly (2026-12-06)",
+      "checked_on": "2026-12-07",
+      "repo_stars": 205154
+    },
+    "quality": {
+      "blind_test": "15/20 wins vs baseline (skilldemo)",
+      "badge": "Anthropic official"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+2.3% (linkly)."
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "scope": "skills/frontend-design/LICENSE.txt in anthropics/skills",
+      "source": "https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/LICENSE.txt",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/frontend-design.png",
+      "alt": "skills.sh page for frontend-design with install command and summary",
+      "credit": "Screenshot of https://skills.sh/anthropics/skills/frontend-design, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "It's just another flavor of looking generated. I have used frontend-design to develop a few different UIs for different projects and they all look the same, and like your OP image.",
+        "author": "u/Waarheid",
+        "platform": "reddit r/ClaudeAI",
+        "url": "https://www.reddit.com/r/ClaudeAI/comments/1rafmpg/im_rating_every_claude_code_skill_i_can_find/o6n4y5j/",
+        "score_at_read": 11,
+        "stance": "negative"
+      },
+      {
+        "quote": "frontend-design (anthropics) - the reason my side projects stopped looking like every other AI-built page. It forces an aesthetic direction before it writes any code",
+        "author": "OP of r/claudeskills thread",
+        "platform": "reddit r/claudeskills",
+        "url": "https://www.reddit.com/r/claudeskills/comments/1vljtmi/three_skills_i_actually_kept_after_installing_way/",
+        "score_at_read": 1,
+        "stance": "positive"
+      }
+    ]
+  },
+  {
+    "id": "ui-ux-pro-max",
+    "name": "ui-ux-pro-max",
+    "author": "nextlevelbuilder",
+    "category": "design",
+    "one_liner": "A design system in a box: 50+ styles, 161 palettes, 57 font pairings, 10 stacks.",
+    "what_it_is": "Design intelligence for web, mobile and desktop. Breadth over taste: it hands the agent concrete palettes, pairings, layout and accessibility rules instead of a point of view.",
+    "use_when": "You need a full consistent design system fast across several stacks, or you have no design direction at all.",
+    "install": "npx skills add https://github.com/nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max",
+    "links": {
+      "repo": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+      "skill_page": "https://skills.sh/nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max"
+    },
+    "popularity": {
+      "installs": 494847,
+      "installs_weekly": 17800,
+      "source": "openskills (2026-12-06)",
+      "checked_on": "2026-12-07",
+      "repo_stars": 159900
+    },
+    "quality": {
+      "blind_test": "15/20 wins vs baseline (skilldemo)",
+      "audit": "skills.sh page shows PASS on Gen Agent Trust Hub, Socket and Snyk (read 2026-12-07)"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+11.2% (linkly)."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository nextlevelbuilder/ui-ux-pro-max-skill",
+      "source": "https://api.github.com/repos/nextlevelbuilder/ui-ux-pro-max-skill/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/ui-ux-pro-max.png",
+      "alt": "skills.sh page for ui-ux-pro-max showing install command, summary, install count and audit badges",
+      "credit": "Screenshot of https://skills.sh/nextlevelbuilder/ui-ux-pro-max-skill/ui-ux-pro-max, captured 2026-12-07"
+    },
+    "opinions": []
+  },
+  {
+    "id": "web-design-guidelines",
+    "name": "web-design-guidelines",
+    "author": "vercel-labs",
+    "category": "design",
+    "one_liner": "Audits an existing UI against the Web Interface Guidelines.",
+    "what_it_is": "Review skill, not a build skill: accessibility, focus states, contrast, motion, form behaviour, the things that make a page feel unpolished. Outputs findings as file:line.",
+    "use_when": "The UI exists and you want it checked before shipping.",
+    "install": "npx skills add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines",
+    "links": {
+      "repo": "https://github.com/vercel-labs/agent-skills",
+      "skill_page": "https://skills.sh/vercel-labs/agent-skills/web-design-guidelines"
+    },
+    "popularity": {
+      "installs": 951000,
+      "installs_weekly": 28400,
+      "source": "openskills + linkly (2026-12-06)",
+      "checked_on": "2026-12-07",
+      "repo_stars": 35500
+    },
+    "quality": {
+      "audit": "skills.sh page shows PASS on Gen Agent Trust Hub, Socket and Snyk (read 2026-12-07)"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+4% (linkly)."
+    },
+    "license": {
+      "spdx": null,
+      "scope": "repository vercel-labs/agent-skills",
+      "source": "https://api.github.com/repos/vercel-labs/agent-skills/contents/ (read 2026-12-07)",
+      "checked_on": "2026-12-07",
+      "note": "No LICENSE file in the repository root, and the licence API returns 404. Without a licence file the default is all rights reserved; check before redistributing."
+    },
+    "media": {
+      "screenshot": "/shots/web-design-guidelines.png",
+      "alt": "skills.sh page for web-design-guidelines with install command, summary and audit badges",
+      "credit": "Screenshot of https://skills.sh/vercel-labs/agent-skills/web-design-guidelines, captured 2026-12-07"
+    },
+    "opinions": []
+  },
+  {
+    "id": "vercel-react-best-practices",
+    "name": "vercel-react-best-practices",
+    "author": "vercel-labs",
+    "category": "frontend",
+    "one_liner": "70 React/Next.js performance rules, ordered by how much they matter.",
+    "what_it_is": "Eight categories from critical (waterfalls, bundle size) to low priority (advanced patterns), each rule with a wrong and a right example. Written for automated refactoring, so it fits an agent well.",
+    "use_when": "You are writing or reviewing React/Next.js and performance is a requirement.",
+    "install": "npx skills add https://github.com/vercel-labs/agent-skills --skill vercel-react-best-practices",
+    "links": {
+      "repo": "https://github.com/vercel-labs/agent-skills",
+      "skill_page": "https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices"
+    },
+    "popularity": {
+      "installs": 966000,
+      "installs_weekly": 20400,
+      "source": "openskills + linkly (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "trend": {
+      "direction": "flat",
+      "note": "-4.1% (linkly)."
+    },
+    "license": {
+      "spdx": null,
+      "scope": "repository vercel-labs/agent-skills",
+      "source": "https://api.github.com/repos/vercel-labs/agent-skills/contents/ (read 2026-12-07)",
+      "checked_on": "2026-12-07",
+      "note": "Same repository as web-design-guidelines: no LICENSE file, licence API 404."
+    },
+    "media": {
+      "screenshot": "/shots/vercel-react-best-practices.png",
+      "alt": "skills.sh page for vercel-react-best-practices with install command and summary",
+      "credit": "Screenshot of https://skills.sh/vercel-labs/agent-skills/vercel-react-best-practices, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "Definitely looks useful, I was surprised to see how large the prompts/context tokens were for vibe coding agents like v0 and Lovable. Context engineering is definitely the biggest factor for vibe coding success",
+        "author": "u/Plenty-Dog-167",
+        "platform": "reddit r/vibecoding",
+        "url": "https://www.reddit.com/r/vibecoding/comments/1qdrzbq/vercel_just_released_a_react_best_practices_repo/nzsbsw5/",
+        "score_at_read": 1,
+        "stance": "positive"
+      }
+    ]
+  },
+  {
+    "id": "animation-vocabulary",
+    "name": "animation-vocabulary",
+    "author": "emilkowalski",
+    "category": "design",
+    "one_liner": "Turns a vague motion description into the precise term to ask for.",
+    "what_it_is": "A naming skill: you describe an effect loosely, it answers with the term (stagger, spring, shared element...). Small and single-purpose.",
+    "use_when": "You know how the motion should feel but not what it is called, so the agent guesses wrong.",
+    "install": "npx skills add https://github.com/emilkowalski/skills --skill animation-vocabulary",
+    "links": {
+      "repo": "https://github.com/emilkowalski/skills",
+      "skill_page": "https://skills.sh/emilkowalski/skills/animation-vocabulary"
+    },
+    "popularity": {
+      "installs": 335694,
+      "installs_weekly": 16800,
+      "source": "openskills (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "quality": {
+      "validator": "A/100 (skillland)"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+8.1% (linkly)."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository emilkowalski/skills",
+      "source": "https://api.github.com/repos/emilkowalski/skills/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/animation-vocabulary.png",
+      "alt": "skills.sh page for animation-vocabulary with install command",
+      "credit": "Screenshot of https://skills.sh/emilkowalski/skills/animation-vocabulary, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "skills (like emil kowalski's animation - highly recommend) are great for refinement and guidelines, but they don't help with finding inspo or communicating visually",
+        "author": "OP of r/ClaudeDesign thread",
+        "platform": "reddit r/ClaudeDesign",
+        "url": "https://www.reddit.com/r/ClaudeDesign/comments/1xhwe1m/heres_how_i_build_better_animations_with_claude/",
+        "score_at_read": 1,
+        "stance": "mixed"
+      }
+    ]
+  },
+  {
+    "id": "agent-browser",
+    "name": "agent-browser",
+    "author": "vercel-labs",
+    "category": "automation",
+    "one_liner": "A browser the agent drives one command at a time, with stable element refs.",
+    "what_it_is": "Native CLI over Chrome DevTools Protocol. `snapshot` returns the page as compact text with a ref (@e1) per element; the agent acts on a ref, re-reads, repeats. Session survives between commands, so logins and multi-step flows work.",
+    "use_when": "The agent must click, fill, log in, screenshot or test a real site.",
+    "install": "npx skills add https://github.com/vercel-labs/agent-browser --skill agent-browser",
+    "links": {
+      "repo": "https://github.com/vercel-labs/agent-browser",
+      "skill_page": "https://skills.sh/vercel-labs/agent-browser/agent-browser",
+      "docs": "https://agent-browser.dev/skills"
+    },
+    "popularity": {
+      "installs": 1879009,
+      "installs_weekly": 120000,
+      "installs_last_week": 111582,
+      "weekly_change_pct": 7.5,
+      "source": "linkly (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "Second-biggest weekly gainer among tooling skills."
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "scope": "repository vercel-labs/agent-browser",
+      "source": "https://api.github.com/repos/vercel-labs/agent-browser/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/agent-browser.png",
+      "alt": "skills.sh page for agent-browser with install command and summary",
+      "credit": "Screenshot of https://skills.sh/vercel-labs/agent-browser/agent-browser, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "I love agent browser. Chris has done really well with it. It does need some improvements. I personally have PRs that are months old. In time it will be a leading offering.",
+        "author": "u/jdcarnivore",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1up4lg3/agent_browser_by_vercel_is_like_catnip_for_agents/ovxpuj3/",
+        "score_at_read": 1,
+        "stance": "positive"
+      },
+      {
+        "quote": "Whenever I ask for feedback and what they prefer (or give them the choice) - they emphatic in their choice to use it. I've never seen claude push for such a strong preference in tooling.",
+        "author": "OP of r/ClaudeCode thread",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1up4lg3/agent_browser_by_vercel_is_like_catnip_for_agents/",
+        "score_at_read": 1,
+        "stance": "positive"
+      }
+    ]
+  },
+  {
+    "id": "hyperframes",
+    "name": "hyperframes",
+    "author": "heygen-com",
+    "category": "video",
+    "one_liner": "Builds video from plain HTML/CSS, rendered to MP4.",
+    "what_it_is": "HTML composition with GSAP timelines and data-* timing attributes; the framework handles clip visibility, media sync and playback, then renders. Apache-2.0, no React needed.",
+    "use_when": "You want a programmatic video and you would rather write HTML than a React app.",
+    "install": "npx skills add https://github.com/heygen-com/hyperframes --skill hyperframes",
+    "links": {
+      "repo": "https://github.com/heygen-com/hyperframes",
+      "skill_page": "https://skills.sh/heygen-com/hyperframes/hyperframes",
+      "docs": "https://hyperframes.heygen.com/guides/skills"
+    },
+    "popularity": {
+      "installs": 1810000,
+      "installs_weekly": 110000,
+      "source": "openskills + linkly (2026-12-06)",
+      "checked_on": "2026-12-07",
+      "repo_stars": 96500
+    },
+    "quality": {
+      "audit": "audit warning on openskills"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "Fastest riser in the whole batch: +110k installs in one week."
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "scope": "repository heygen-com/hyperframes",
+      "source": "https://api.github.com/repos/heygen-com/hyperframes/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/hyperframes.png",
+      "alt": "skills.sh page for the HyperFrames skill with install command",
+      "credit": "Screenshot of https://skills.sh/heygen-com/hyperframes/hyperframes, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "Runs entirely on your own hardware (no cloud dependencies) - Docker-friendly deployment - Honest limitations covered in the post",
+        "author": "OP of r/LocalLLM review thread",
+        "platform": "reddit r/LocalLLM",
+        "url": "https://www.reddit.com/r/LocalLLM/comments/1tq0fqc/hyperframes_review_heygens_htmltovideo/",
+        "score_at_read": 1,
+        "stance": "positive"
+      }
+    ]
+  },
+  {
+    "id": "remotion-best-practices",
+    "name": "remotion-best-practices",
+    "author": "remotion-dev",
+    "category": "video",
+    "one_liner": "Teaches the agent idiomatic Remotion so the video code actually renders.",
+    "what_it_is": "Domain knowledge for programmatic video in React/TypeScript: interpolate/spring over useCurrentFrame, sequencing, captions, audio, charts, calculateMetadata. Consulted before touching a Remotion API.",
+    "use_when": "Your video project is already React and you need it to look and render right.",
+    "install": "npx skills add https://github.com/remotion-dev/skills --skill remotion-best-practices",
+    "links": {
+      "repo": "https://github.com/remotion-dev/skills",
+      "skill_page": "https://skills.sh/remotion-dev/skills/remotion-best-practices"
+    },
+    "popularity": {
+      "installs": 1009913,
+      "installs_weekly": 63100,
+      "source": "linkly (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+6.6% (linkly)."
+    },
+    "license": {
+      "spdx": null,
+      "scope": "repository remotion-dev/skills",
+      "source": "https://api.github.com/repos/remotion-dev/skills/contents/ (read 2026-12-07)",
+      "checked_on": "2026-12-07",
+      "note": "No LICENSE file at the repository root. The repo ships a remotion-license skill, and Remotion itself is under the Remotion licence (free for individuals and small companies, paid company licence above its revenue threshold). Check both before commercial use."
+    },
+    "media": {
+      "screenshot": "/shots/remotion-best-practices.png",
+      "alt": "skills.sh page for remotion-best-practices with install command",
+      "credit": "Screenshot of https://skills.sh/remotion-dev/skills/remotion-best-practices, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "It pulled out the key features and built a motion graphics video from scratch. Not a motion designer by any stretch, but the output was surprisingly good.",
+        "author": "OP of r/ClaudeCode thread",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1qm976d/tried_the_new_remotion_agent_skills_with_claude/",
+        "score_at_read": 1,
+        "stance": "positive"
+      }
+    ]
+  },
+  {
+    "id": "supabase-postgres-best-practices",
+    "name": "supabase-postgres-best-practices",
+    "author": "supabase",
+    "category": "data",
+    "one_liner": "Postgres rules from Supabase, loaded before the agent writes a query or a migration.",
+    "what_it_is": "Rules across eight categories ordered by impact: query performance, connection management, security and RLS, schema design, concurrency, data access, monitoring, advanced features. Works on Postgres anywhere, not only Supabase.",
+    "use_when": "The agent is about to touch schema, indexes, RLS or connection handling.",
+    "install": "npx skills add https://github.com/supabase/agent-skills --skill supabase-postgres-best-practices",
+    "links": {
+      "repo": "https://github.com/supabase/agent-skills",
+      "skill_page": "https://skills.sh/supabase/agent-skills/supabase-postgres-best-practices",
+      "docs": "https://supabase.com/docs/guides/ai-tools/ai-skills"
+    },
+    "popularity": {
+      "installs": 511200,
+      "installs_weekly": 7700,
+      "source": "skills.sh skill page + linkly (2026-12-06/07)",
+      "checked_on": "2026-12-07",
+      "repo_stars": 3200
+    },
+    "quality": {
+      "audit": "skills.sh page shows PASS on Gen Agent Trust Hub, Socket and Snyk (read 2026-12-07)"
+    },
+    "trend": {
+      "direction": "flat",
+      "note": "-2.6% (linkly)."
+    },
+    "license": {
+      "spdx": "MIT",
+      "scope": "repository supabase/agent-skills",
+      "source": "https://api.github.com/repos/supabase/agent-skills/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/supabase-postgres-best-practices.png",
+      "alt": "skills.sh page for supabase-postgres-best-practices showing install command and audit badges",
+      "credit": "Screenshot of https://skills.sh/supabase/agent-skills/supabase-postgres-best-practices, captured 2026-12-07"
+    },
+    "opinions": []
+  },
+  {
+    "id": "pptx",
+    "name": "pptx",
+    "author": "anthropics",
+    "category": "documents",
+    "one_liner": "Creates, reads and edits real PowerPoint files.",
+    "what_it_is": "One of the four document skills Anthropic ships in production (docx, pdf, pptx, xlsx). Three workflows: extract text, edit by unpacking and repacking the template, or build a deck from scratch with PptxGenJS.",
+    "use_when": "The deliverable is a .pptx, not markdown pretending to be slides.",
+    "install": "npx skills add https://github.com/anthropics/skills --skill pptx",
+    "links": {
+      "repo": "https://github.com/anthropics/skills",
+      "skill_page": "https://skills.sh/anthropics/skills/pptx"
+    },
+    "popularity": {
+      "installs": 272000,
+      "installs_weekly": 6800,
+      "source": "openskills (2026-12-06)",
+      "checked_on": "2026-12-07"
+    },
+    "quality": {
+      "audit": "skills.sh audits: Gen Agent Trust Hub PASS, Socket PASS, Snyk FAIL (seen on the captured page, 2026-12-07)",
+      "badge": "Anthropic official"
+    },
+    "trend": {
+      "direction": "steady"
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "scope": "skills/pptx/LICENSE.txt in anthropics/skills",
+      "source": "https://raw.githubusercontent.com/anthropics/skills/main/skills/pptx/LICENSE.txt",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/pptx.png",
+      "alt": "skills.sh page for the pptx skill with install command and summary",
+      "credit": "Screenshot of https://skills.sh/anthropics/skills/pptx, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "Claude's default pptx skills isn't that great. For example, instead of adding text boxes in shapes, it will layer a text box above the shape. Because of this approach, whenever I move a shape, the text inside it doesn't move with it.",
+        "author": "OP of r/ClaudeAI thread",
+        "platform": "reddit r/ClaudeAI",
+        "url": "https://www.reddit.com/r/ClaudeAI/comments/1rsh0a9/better_pptx_skill/",
+        "score_at_read": 1,
+        "stance": "negative"
+      },
+      {
+        "quote": "PPTX skill is really good but it needs to be tweaked.",
+        "author": "u/Bright-Armadillo2446",
+        "platform": "reddit r/ClaudeAI",
+        "url": "https://www.reddit.com/r/ClaudeAI/comments/1rsh0a9/better_pptx_skill/ods4fyz/",
+        "score_at_read": 3,
+        "stance": "mixed"
+      }
+    ]
+  },
+  {
+    "id": "caveman",
+    "name": "caveman",
+    "author": "juliusbrussee",
+    "category": "cost",
+    "one_liner": "Cuts the agent's output tokens by about 75% without losing technical content.",
+    "what_it_is": "Compressed communication mode with six intensity levels (lite to wenyan-ultra), triggered by 'caveman mode', 'less tokens' or /caveman. Also ships caveman-compress, which compresses a CLAUDE.md and keeps a readable backup.",
+    "use_when": "Long sessions where output tokens, not thinking, are the cost.",
+    "install": "npx skills add https://github.com/juliusbrussee/caveman --skill caveman",
+    "links": {
+      "repo": "https://github.com/juliusbrussee/caveman",
+      "skill_page": "https://skills.sh/juliusbrussee/caveman/caveman"
+    },
+    "popularity": {
+      "installs": 666775,
+      "installs_weekly": 14294,
+      "source": "linkly (2026-12-06)",
+      "checked_on": "2026-12-07",
+      "repo_stars": 125000
+    },
+    "quality": {
+      "blind_test": "9/20 wins vs baseline (skilldemo) - weakest result in this batch",
+      "validator": "A/100 for cavecrew variant (skillland)"
+    },
+    "trend": {
+      "direction": "up",
+      "note": "+4.4% (linkly)."
+    },
+    "license": {
+      "spdx": "Apache-2.0",
+      "scope": "repository juliusbrussee/caveman",
+      "source": "https://api.github.com/repos/juliusbrussee/caveman/license",
+      "checked_on": "2026-12-07"
+    },
+    "media": {
+      "screenshot": "/shots/caveman.png",
+      "alt": "skills.sh page for the caveman skill with install command and summary",
+      "credit": "Screenshot of https://skills.sh/juliusbrussee/caveman/caveman, captured 2026-12-07"
+    },
+    "opinions": [
+      {
+        "quote": "JetBrains test Caveman. Say 65% claim wrong. Only 8.5% on real coding runs. They right. But quality loss zero, and real waste is input, not output.",
+        "author": "OP (skill author) of r/ClaudeCode thread",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1vn9xyo/jetbrains_called_bullshit_on_cavemans_65_they/",
+        "score_at_read": 1,
+        "stance": "mixed",
+        "scope_note": "Author reporting a third-party benchmark of his own skill; not an independent user."
+      },
+      {
+        "quote": "\"fair hit\" bro had claude write this too lol.",
+        "author": "u/Whatdididotho1",
+        "platform": "reddit r/ClaudeCode",
+        "url": "https://www.reddit.com/r/ClaudeCode/comments/1vn9xyo/jetbrains_called_bullshit_on_cavemans_65_they/p3hiojx/",
+        "score_at_read": 106,
+        "stance": "negative"
+      }
+    ]
+  }
+]
