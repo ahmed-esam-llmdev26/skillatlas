@@ -14,7 +14,8 @@ type Row = {
     install: string;
     status: 'published' | 'pending' | 'retired';
     links: { repo?: string };
-    popularity: { installs?: number; installs_weekly?: number };
+    popularity: { installs?: number; installs_weekly?: number; source?: string; checked_on?: string };
+    trend?: { direction: 'up' | 'steady' | 'flat' | 'down'; note?: string };
     license: { spdx?: string | null } | null;
 };
 
@@ -29,9 +30,14 @@ const blank: Row = {
     install: 'npx skills add ',
     status: 'pending',
     links: { repo: '' },
-    popularity: { installs: 0 },
+    popularity: { installs: 0, source: '', checked_on: today() },
+    trend: { direction: 'steady' },
     license: null,
 };
+
+function today() {
+    return new Date().toISOString().slice(0, 10);
+}
 
 export default function AdminPage() {
     const [session, setSession] = useState<Session | null>(null);
@@ -69,9 +75,33 @@ export default function AdminPage() {
         if (err) setError(err.message);
     }
 
+    function requiredMissing(r: Row) {
+        const out: string[] = [];
+        if (!r.id.trim()) out.push('id');
+        if (!r.name?.trim()) out.push('name');
+        if (!r.author?.trim()) out.push('author');
+        if (!r.category?.trim()) out.push('category');
+        if (!r.one_liner?.trim()) out.push('one liner');
+        if (!r.what_it_is?.trim()) out.push('what it is');
+        if (!r.use_when?.trim()) out.push('use it when');
+        if (!r.install?.trim().startsWith('npx skills add ')) out.push('install command (must start with npx skills add)');
+        if (!r.links?.repo?.trim()) out.push('repository URL');
+        if (!r.popularity?.source?.trim()) out.push('popularity source');
+        if (!r.popularity?.checked_on?.trim()) out.push('popularity checked on');
+        if (!r.trend?.direction) out.push('trend');
+        return out;
+    }
+
     async function save() {
         if (!supabase || !draft) return;
         setError(null);
+        if (draft.status === 'published') {
+            const missing = requiredMissing(draft);
+            if (missing.length) {
+                setError(`Cannot publish yet: ${missing.join(', ')}. Save it as pending and finish those fields.`);
+                return;
+            }
+        }
         const payload = { ...draft, source_key: draft.links?.repo ? `${draft.links.repo.replace('https://github.com/', '')}#${draft.id}` : draft.id };
         const { error: err } = await supabase.from('skills').upsert(payload, { onConflict: 'id' });
         if (err) setError(err.message);
@@ -246,6 +276,39 @@ export default function AdminPage() {
                                 />
                             </label>
                         </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <label className="block">
+                                <span className="ui text-[12px] text-ink-2">Popularity source</span>
+                                <input
+                                    value={draft.popularity?.source ?? ''}
+                                    placeholder="where the install count came from"
+                                    onChange={(e) => setDraft({ ...draft, popularity: { ...draft.popularity, source: e.target.value } })}
+                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                />
+                            </label>
+                            <label className="block">
+                                <span className="ui text-[12px] text-ink-2">Count checked on</span>
+                                <input
+                                    type="date"
+                                    value={draft.popularity?.checked_on ?? ''}
+                                    onChange={(e) => setDraft({ ...draft, popularity: { ...draft.popularity, checked_on: e.target.value } })}
+                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                />
+                            </label>
+                        </div>
+                        <label className="block">
+                            <span className="ui text-[12px] text-ink-2">Trend</span>
+                            <select
+                                value={draft.trend?.direction ?? 'steady'}
+                                onChange={(e) => setDraft({ ...draft, trend: { ...draft.trend, direction: e.target.value as 'up' | 'steady' | 'flat' | 'down' } })}
+                                className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                            >
+                                <option value="up">up</option>
+                                <option value="steady">steady</option>
+                                <option value="flat">flat</option>
+                                <option value="down">down</option>
+                            </select>
+                        </label>
                         <label className="block">
                             <span className="ui text-[12px] text-ink-2">Status</span>
                             <select
