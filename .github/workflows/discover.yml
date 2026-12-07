@@ -1,8 +1,9 @@
 name: Discover new skills
 
-# Fills the catalogue on its own: reads the public directory, drafts each candidate from the
-# skill's own SKILL.md and the GitHub API, and publishes it under the dashboard account. It never
-# commits; the 15-minute build picks up whatever it published.
+# Queues candidates. It reads the public directory and records the raw data for each candidate
+# (install command, repository, stars, licence, installs, the skill's own description) as a pending
+# row with the written fields empty. It never publishes and never writes an entry: the text is
+# written by hand in the dashboard, and only a published row reaches the site.
 
 on:
   schedule:
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       refresh:
-        description: 'Re-draft the entries the job already published'
+        description: 'Refresh the measured signals on the rows the job queued'
         type: boolean
         default: false
 
@@ -25,7 +26,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Draft and publish new skills
+      - name: Queue new candidate skills
         env:
           SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
           SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56cHF0bnN3dmRvcHhnZG1keGRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDU1NTgsImV4cCI6MjExMjE4MTU1OH0.RMuNNYyEIDJzw4lnYOIFIO8EQUuL_VZ1oSgWnwvWehE

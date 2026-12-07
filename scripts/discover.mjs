@@ -1,16 +1,19 @@
 #!/usr/bin/env node
-// Hourly discovery that publishes on its own.
+// Hourly discovery that only fills the queue.
 //
 // It reads the public skill directory, keeps candidates above an install floor, and for each one
-// takes what the skill's own repository states: the install command from the directory page, the
-// stars and licence from the GitHub API, and the name and description from the skill's SKILL.md.
-// Nothing is written that a source did not state. No opinions, no blind-test result, no invented
-// category text, no number without the page it came from and the date it was read.
+// records what the skill's own repository states: the install command from the directory page, the
+// stars and licence from the GitHub API, and the name and raw description from the skill's SKILL.md.
 //
-// Publishing needs the authenticated role, because the public key may only insert drafts. The job
-// signs in with SUPABASE_ADMIN_EMAIL and SUPABASE_ADMIN_PASSWORD from the runner's secrets. With no
-// credentials it stays in dry-run and writes a preview, so a missing secret fails quietly instead of
-// half-publishing.
+// It never publishes and never writes an entry. Every row it adds is written with status 'pending'
+// and with the written fields (one_liner, what_it_is, use_when) left empty, so it stays off the site
+// until someone writes the entry in the dashboard. The raw description is kept in provenance, not in
+// a field the site renders. That is deliberate: the entries are written by hand, and a generated
+// sentence is exactly what the owner rejected.
+//
+// Writing needs the authenticated role, because the public key may only insert drafts. The job signs
+// in with SUPABASE_ADMIN_EMAIL and SUPABASE_ADMIN_PASSWORD from the runner's secrets. With no
+// credentials it stays in dry-run and writes a preview, so a missing secret fails quietly.
 import { readFile, writeFile } from 'node:fs/promises';
 
 const url = process.env.SUPABASE_URL;
@@ -98,7 +101,7 @@ async function existing(token) {
     }
     // Published rows are what the catalogue already has. A pending row is a candidate the job
     // started and did not finish, so it comes round again and is finished on the next run.
-    const res = await fetch(`${url}/rest/v1/skills?select=id,source_key&status=eq.published`, {
+    const res = await fetch(`${url}/rest/v1/skills?select=id,source_key`, {
         headers: { apikey: anonKey, authorization: `Bearer ${token}`, accept: 'application/json' },
     });
     if (!res.ok) throw new Error(`reading skills: ${res.status} ${(await res.text()).slice(0, 160)}`);
@@ -182,23 +185,6 @@ function fromSkillFile(md, fallbackName) {
     };
 }
 
-/** A grounded "use it when" line, built only from what the skill's own description states. */
-function useWhenFrom(description, ownLine, skillName) {
-    if (ownLine) return ownLine;
-    let d = description.replace(/\s+/g, ' ').trim();
-    // A description that opens with the skill's own name reads better without it, and only then:
-    // any other dash is part of the sentence and stays.
-    const head = d.match(/^(.{1,60}?)\s+[-\u2013\u2014]\s+/);
-    const slug = String(skillName ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    if (head && slug && head[1].toLowerCase().replace(/[^a-z0-9]/g, '').includes(slug.slice(0, 6))) {
-        d = d.slice(head[0].length);
-    }
-    d = d.replace(/\.$/, '').trim();
-    const verb = /^(design|get|make|build|create|generate|edit|write|run|review|analyse|analyze|check|convert|deploy|test|debug|scaffold|manage|find|search|turn|render|plan|refactor|improve|fix|install|set|add|extract|summari[sz]e|translate|format|automate|extend|wrap|query|audit|optimise|optimize)\b/i;
-    if (verb.test(d)) return `Use when you need to ${d.charAt(0).toLowerCase()}${d.slice(1)}.`;
-    return `Use when the work matches what the skill says it does: ${d}.`;
-}
-
 /** The first real image in the repository README, if it has one that is not a badge or a chart. */
 async function readmeImage(repo, headers) {
     try {
@@ -228,8 +214,8 @@ function categoryOf(description) {
 }
 
 const token = dryRun ? null : await signIn();
-// Refresh mode re-drafts the entries the job already published, so a better draft reaches the
-// rows it wrote before rather than leaving them thin.
+// Refresh mode updates the measured signals on the rows the job queued earlier. It patches the
+// measured fields only: status, the written text and anything an editor changed stay untouched.
 const refresh = /^(1|true)$/i.test(process.env.DISCOVER_REFRESH ?? '');
 // A capture kept in the repository wins over anything the job could find on its own.
 const captures = JSON.parse(await readFile(new URL('../content/captures.json', import.meta.url), 'utf8'));
@@ -247,7 +233,7 @@ if (refresh) {
         if (!owner || !repo || !skill) continue;
         candidates.push({ url: `https://www.skills.sh/${owner}/${repo}/${skill}`, owner, repo, skill, sourceKey: row.source_key });
     }
-    console.log(`discovery: refreshing ${candidates.length} entries the job published earlier`);
+    console.log(`discovery: refreshing the measured signals on ${candidates.length} queued entries`);
 } else {
     const known = await existing(token);
     for (const sitemap of SITEMAPS) {
@@ -323,11 +309,13 @@ for (const candidate of candidates) {
         name: own.name,
         author: candidate.owner,
         category: categoryOf(own.description),
-        one_liner: own.description.length > 160 ? `${own.description.slice(0, 157).trimEnd()}...` : own.description,
-        what_it_is: own.description,
-        use_when: useWhenFrom(own.description, own.useWhen, candidate.skill),
+        // The written fields stay empty. This row is a candidate, not an entry: someone writes the
+        // text in the dashboard and publishes it there. A generated line is what got rejected.
+        one_liner: '',
+        what_it_is: '',
+        use_when: '',
         install: data.install,
-        status: 'published',
+        status: 'pending',
         links: { repo: data.repo, skill_page: candidate.url },
         popularity: {
             installs: data.installs,
@@ -337,7 +325,7 @@ for (const candidate of candidates) {
         },
         // No quality check has been run on a skill the job just found; an empty record says that.
         quality: {},
-        trend: { direction: 'steady', note: 'First reading; no earlier count to compare with.' },
+        trend: { direction: 'steady' },
         license: licence,
         opinions: [],
         media: capture
@@ -350,6 +338,9 @@ for (const candidate of candidates) {
             drafted_by: 'hourly discovery job',
             drafted_on: today(),
             last_checked: today(),
+            queued: 'raw candidate only: the entry is written by hand in the dashboard before it is published',
+            raw_description: own.description,
+            raw_use_when: own.useWhen,
             sources: ['skills.sh directory page', 'GitHub API', 'the skill SKILL.md'],
             category_basis: 'keyword decision over the description; the directory page lists no category',
         },
@@ -358,33 +349,61 @@ for (const candidate of candidates) {
 }
 
 if (rows.length === 0) {
-    console.log('discovery: nothing new to publish');
+    console.log('discovery: nothing new to queue');
     process.exit(0);
 }
 
 if (dryRun) {
     await writeFile('/tmp/discovery-preview.json', `${JSON.stringify(rows, null, 2)}\n`);
-    console.log(`discovery: dry run (no admin credentials), would publish ${rows.length}: ${rows.map((r) => r.id).join(', ')}`);
+    console.log(`discovery: dry run (no admin credentials), would queue ${rows.length}: ${rows.map((r) => r.id).join(', ')}`);
     process.exit(0);
 }
 
-let published = 0;
+/** The measured fields only: no status, no written text. */
+function measured(row) {
+    return {
+        name: row.name,
+        author: row.author,
+        install: row.install,
+        links: row.links,
+        popularity: row.popularity,
+        license: row.license,
+        media: row.media,
+        source_key: row.source_key,
+    };
+}
+
+const headers = {
+    apikey: anonKey,
+    authorization: `Bearer ${token}`,
+    'content-type': 'application/json',
+    prefer: 'return=minimal',
+};
+
+let queued = 0;
 for (const row of rows) {
-    const res = await fetch(`${url}/rest/v1/skills`, {
-        method: 'POST',
-        headers: {
-            apikey: anonKey,
-            authorization: `Bearer ${token}`,
-            'content-type': 'application/json',
-            prefer: 'return=minimal,resolution=merge-duplicates',
-        },
-        body: JSON.stringify([row]),
-    });
+    const res = refresh
+        ? await fetch(`${url}/rest/v1/skills?id=eq.${encodeURIComponent(row.id)}`, {
+              method: 'PATCH',
+              headers,
+              body: JSON.stringify(measured(row)),
+          })
+        : await fetch(`${url}/rest/v1/skills`, {
+              method: 'POST',
+              headers: { ...headers, prefer: 'return=minimal,resolution=merge-duplicates' },
+              body: JSON.stringify([row]),
+          });
     if (!res.ok) {
         console.warn(`  failed ${row.id}: ${res.status} ${(await res.text()).slice(0, 200)}`);
         continue;
     }
-    published += 1;
-    console.log(`  published: ${row.id} (${row.popularity.installs.toLocaleString('en-US')} installs, ${row.license?.spdx ?? 'no licence file'})`);
+    queued += 1;
+    console.log(
+        `  ${refresh ? 'refreshed' : 'queued'}: ${row.id} (${row.popularity.installs.toLocaleString('en-US')} installs, ${row.license?.spdx ?? 'no licence file'})`,
+    );
 }
-console.log(`discovery: published ${published} of ${rows.length}; the next build puts them on the site`);
+console.log(
+    refresh
+        ? `discovery: refreshed measured signals on ${queued} of ${rows.length} rows; nothing published`
+        : `discovery: queued ${queued} of ${rows.length} as pending; nothing published, nothing written`,
+);
