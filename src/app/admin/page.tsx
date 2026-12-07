@@ -3,6 +3,20 @@ import { useEffect, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase, supabaseReady } from '@/lib/supabase';
 
+type Status = 'published' | 'pending' | 'retired';
+type Trend = 'up' | 'steady' | 'flat' | 'down';
+type Stance = 'positive' | 'negative' | 'mixed' | 'caution';
+
+type Opinion = {
+    quote: string;
+    author: string;
+    platform: string;
+    url: string;
+    score_at_read?: number | null;
+    stance: Stance;
+    scope_note?: string;
+};
+
 type Row = {
     id: string;
     name: string;
@@ -12,12 +26,26 @@ type Row = {
     what_it_is: string;
     use_when: string;
     install: string;
-    status: 'published' | 'pending' | 'retired';
-    links: { repo?: string };
-    popularity: { installs?: number; installs_weekly?: number; source?: string; checked_on?: string };
-    trend?: { direction: 'up' | 'steady' | 'flat' | 'down'; note?: string };
-    license: { spdx?: string | null } | null;
+    status: Status;
+    links: { repo?: string; skill_page?: string; docs?: string; registry?: string };
+    popularity: {
+        installs?: number;
+        installs_weekly?: number;
+        installs_last_week?: number;
+        weekly_change_pct?: number;
+        repo_stars?: number;
+        source?: string;
+        checked_on?: string;
+    };
+    trend: { direction: Trend; note?: string };
+    license: { spdx: string | null; scope: string; source: string; checked_on: string; note?: string } | null;
+    media: { screenshot: string; alt: string; credit?: string } | null;
+    opinions: Opinion[];
 };
+
+function today() {
+    return new Date().toISOString().slice(0, 10);
+}
 
 const blank: Row = {
     id: '',
@@ -33,10 +61,130 @@ const blank: Row = {
     popularity: { installs: 0, source: '', checked_on: today() },
     trend: { direction: 'steady' },
     license: null,
+    media: null,
+    opinions: [],
 };
 
-function today() {
-    return new Date().toISOString().slice(0, 10);
+const blankOpinion: Opinion = { quote: '', author: '', platform: '', url: '', stance: 'positive' };
+
+const statusLabel: Record<Status, string> = { published: 'published', pending: 'draft', retired: 'retired' };
+
+/** A figure with no read date, or one read more than a month ago, is not a current figure. */
+function staleSince(checkedOn?: string) {
+    if (!checkedOn) return true;
+    const then = new Date(`${checkedOn}T00:00:00Z`).getTime();
+    if (Number.isNaN(then)) return true;
+    return Date.now() - then > 30 * 24 * 60 * 60 * 1000;
+}
+
+function requiredMissing(r: Row) {
+    const out: string[] = [];
+    if (!r.id.trim()) out.push('id');
+    if (!r.name?.trim()) out.push('name');
+    if (!r.author?.trim()) out.push('author');
+    if (!r.category?.trim()) out.push('category');
+    if (!r.one_liner?.trim()) out.push('one liner');
+    if (!r.what_it_is?.trim()) out.push('what it is');
+    if (!r.use_when?.trim()) out.push('use it when');
+    if (!r.install?.trim().startsWith('npx skills add ')) out.push('install command (must start with npx skills add)');
+    if (!r.links?.repo?.trim()) out.push('repository URL');
+    if (!r.popularity?.source?.trim()) out.push('popularity source');
+    if (!r.popularity?.checked_on?.trim()) out.push('popularity read date');
+    if (!r.trend?.direction) out.push('trend');
+    if (!r.media?.screenshot?.trim()) out.push('screenshot');
+    if (!r.media?.alt?.trim()) out.push('screenshot alt text');
+    const licenceTouched = Boolean(r.license && (r.license.spdx || r.license.scope || r.license.source));
+    if (licenceTouched) {
+        if (!r.license?.scope?.trim()) out.push('licence scope');
+        if (!r.license?.source?.trim()) out.push('licence source');
+        if (!r.license?.checked_on?.trim()) out.push('licence read date');
+    }
+    r.opinions.forEach((o, i) => {
+        if (!o.quote?.trim()) out.push(`opinion ${i + 1} quote`);
+        if (!o.author?.trim()) out.push(`opinion ${i + 1} author`);
+        if (!o.platform?.trim()) out.push(`opinion ${i + 1} platform`);
+        if (!o.url?.trim()) out.push(`opinion ${i + 1} url`);
+    });
+    return out;
+}
+
+/** Postgres stores "absent" as null and the site reads an empty string as a value, so strip both. */
+function clean(payload: Row) {
+    const links: Record<string, string> = {};
+    for (const [k, v] of Object.entries(payload.links ?? {})) {
+        if (typeof v === 'string' && v.trim()) links[k] = v.trim();
+    }
+    const opinions = payload.opinions
+        .filter((o) => o.quote?.trim() && o.author?.trim())
+        .map((o) => {
+            const next: Record<string, unknown> = {
+                quote: o.quote.trim(),
+                author: o.author.trim(),
+                platform: o.platform.trim(),
+                url: o.url.trim(),
+                stance: o.stance,
+            };
+            if (typeof o.score_at_read === 'number' && !Number.isNaN(o.score_at_read)) next.score_at_read = o.score_at_read;
+            if (o.scope_note?.trim()) next.scope_note = o.scope_note.trim();
+            return next;
+        });
+    const licence = payload.license;
+    const licenceTouched = Boolean(licence && (licence.spdx || licence.scope || licence.source));
+    return {
+        ...payload,
+        links,
+        opinions,
+        license: licenceTouched && licence ? { ...licence, spdx: licence.spdx?.trim() ? licence.spdx.trim() : null } : null,
+        media: payload.media?.screenshot?.trim() ? payload.media : null,
+        source_key: payload.links?.repo
+            ? `${payload.links.repo.replace('https://github.com/', '')}#${payload.id}`
+            : payload.id,
+    };
+}
+
+function Field({
+    label,
+    value,
+    onChange,
+    hint,
+    type = 'text',
+    placeholder,
+}: {
+    label: string;
+    value: string | number;
+    onChange: (v: string) => void;
+    hint?: string;
+    type?: string;
+    placeholder?: string;
+}) {
+    return (
+        <label className="block">
+            <span className="ui text-[12px] text-ink-2">{label}</span>
+            <input
+                type={type}
+                value={value}
+                placeholder={placeholder}
+                onChange={(e) => onChange(e.target.value)}
+                className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+            />
+            {hint ? <span className="ui mt-1 block text-[11px] text-ink-3">{hint}</span> : null}
+        </label>
+    );
+}
+
+function Area({ label, value, onChange, hint }: { label: string; value: string; onChange: (v: string) => void; hint?: string }) {
+    return (
+        <label className="block">
+            <span className="ui text-[12px] text-ink-2">{label}</span>
+            <textarea
+                value={value}
+                rows={3}
+                onChange={(e) => onChange(e.target.value)}
+                className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+            />
+            {hint ? <span className="ui mt-1 block text-[11px] text-ink-3">{hint}</span> : null}
+        </label>
+    );
 }
 
 export default function AdminPage() {
@@ -64,7 +212,14 @@ export default function AdminPage() {
         if (!supabase) return;
         const { data, error: err } = await supabase.from('skills').select('*').order('name');
         if (err) setError(err.message);
-        else setRows(data as Row[]);
+        else
+            setRows(
+                (data as Row[]).map((r) => ({
+                    ...r,
+                    opinions: Array.isArray(r.opinions) ? r.opinions : [],
+                    trend: r.trend ?? { direction: 'steady' },
+                })),
+            );
     }
 
     async function signIn(e: React.FormEvent) {
@@ -75,51 +230,41 @@ export default function AdminPage() {
         if (err) setError(err.message);
     }
 
-    function requiredMissing(r: Row) {
-        const out: string[] = [];
-        if (!r.id.trim()) out.push('id');
-        if (!r.name?.trim()) out.push('name');
-        if (!r.author?.trim()) out.push('author');
-        if (!r.category?.trim()) out.push('category');
-        if (!r.one_liner?.trim()) out.push('one liner');
-        if (!r.what_it_is?.trim()) out.push('what it is');
-        if (!r.use_when?.trim()) out.push('use it when');
-        if (!r.install?.trim().startsWith('npx skills add ')) out.push('install command (must start with npx skills add)');
-        if (!r.links?.repo?.trim()) out.push('repository URL');
-        if (!r.popularity?.source?.trim()) out.push('popularity source');
-        if (!r.popularity?.checked_on?.trim()) out.push('popularity checked on');
-        if (!r.trend?.direction) out.push('trend');
-        return out;
-    }
-
     async function save() {
         if (!supabase || !draft) return;
         setError(null);
         if (draft.status === 'published') {
             const missing = requiredMissing(draft);
             if (missing.length) {
-                setError(`Cannot publish yet: ${missing.join(', ')}. Save it as pending and finish those fields.`);
+                setError(`Not published yet, missing: ${missing.join(', ')}. Save it as a draft instead.`);
                 return;
             }
         }
-        const payload = { ...draft, source_key: draft.links?.repo ? `${draft.links.repo.replace('https://github.com/', '')}#${draft.id}` : draft.id };
-        const { error: err } = await supabase.from('skills').upsert(payload, { onConflict: 'id' });
+        const { error: err } = await supabase.from('skills').upsert(clean(draft), { onConflict: 'id' });
         if (err) setError(err.message);
         else {
-            setNote(`Saved ${draft.name || draft.id}. The site picks it up on the next build.`);
+            setNote(
+                `${draft.name || draft.id} saved as ${statusLabel[draft.status]}. ${
+                    draft.status === 'published' ? 'The site picks it up on the next build.' : 'It stays off the site until it is published.'
+                }`,
+            );
             setDraft(null);
             await load();
         }
     }
 
-    async function setStatus(row: Row, status: Row['status']) {
+    async function setStatus(row: Row, status: Status) {
         if (!supabase) return;
         const { error: err } = await supabase.from('skills').update({ status }).eq('id', row.id);
         if (err) setError(err.message);
         else {
-            setNote(`${row.name} is now ${status}.`);
+            setNote(`${row.name} is now ${statusLabel[status]}.`);
             await load();
         }
+    }
+
+    function patch(next: Partial<Row>) {
+        setDraft((d) => (d ? { ...d, ...next } : d));
     }
 
     if (!supabaseReady) {
@@ -185,6 +330,10 @@ export default function AdminPage() {
                 <button type="button" onClick={() => void load()} className="ui border border-line px-3 py-1.5 text-[13px] hover:bg-surface-2">
                     Refresh
                 </button>
+                <span className="ui self-center text-[12px] text-ink-3">
+                    {rows.filter((r) => r.status === 'published').length} published ·{' '}
+                    {rows.filter((r) => r.status === 'pending').length} draft · {rows.filter((r) => r.status === 'retired').length} retired
+                </span>
             </div>
 
             <table className="mt-6 w-full border-collapse text-left">
@@ -194,6 +343,7 @@ export default function AdminPage() {
                         <th scope="col" className="py-2 pr-4 font-normal">Category</th>
                         <th scope="col" className="py-2 pr-4 font-normal">Status</th>
                         <th scope="col" className="py-2 pr-4 font-normal">Installs</th>
+                        <th scope="col" className="py-2 pr-4 font-normal">Figures</th>
                         <th scope="col" className="py-2 font-normal">Actions</th>
                     </tr>
                 </thead>
@@ -202,12 +352,24 @@ export default function AdminPage() {
                         <tr key={r.id} className="border-b border-line text-[13.5px]">
                             <td className="py-2 pr-4">{r.name}</td>
                             <td className="py-2 pr-4 text-ink-2">{r.category}</td>
-                            <td className="py-2 pr-4 text-ink-2">{r.status}</td>
+                            <td className="py-2 pr-4 text-ink-2">{statusLabel[r.status]}</td>
                             <td className="num py-2 pr-4">{r.popularity?.installs?.toLocaleString('en-US') ?? '—'}</td>
+                            <td className="py-2 pr-4">
+                                {staleSince(r.popularity?.checked_on) ? (
+                                    <span className="ui text-[11.5px] text-danger">stale</span>
+                                ) : (
+                                    <span className="ui text-[11.5px] text-ink-3">{r.popularity?.checked_on}</span>
+                                )}
+                            </td>
                             <td className="py-2">
-                                <button type="button" onClick={() => setDraft(r)} className="ui mr-3 text-[12.5px] underline">
+                                <button type="button" onClick={() => setDraft({ ...blank, ...r })} className="ui mr-3 text-[12.5px] underline">
                                     Edit
                                 </button>
+                                {r.status === 'pending' ? (
+                                    <button type="button" onClick={() => void setStatus(r, 'published')} className="ui mr-3 text-[12.5px] underline">
+                                        Publish
+                                    </button>
+                                ) : null}
                                 {r.status !== 'retired' ? (
                                     <button type="button" onClick={() => void setStatus(r, 'retired')} className="ui text-[12.5px] text-danger underline">
                                         Retire
@@ -224,83 +386,92 @@ export default function AdminPage() {
             </table>
 
             {draft ? (
-                <section className="mt-10 max-w-[640px]">
+                <section className="mt-10 max-w-[680px]">
                     <h2 className="text-[22px]">{rows.some((r) => r.id === draft.id) ? `Edit ${draft.id}` : 'New entry'}</h2>
-                    <div className="mt-4 grid gap-3">
-                        {(
-                            [
-                                ['id', 'ID (kebab-case)'],
-                                ['name', 'Name'],
-                                ['author', 'Author'],
-                                ['category', 'Category'],
-                                ['one_liner', 'One liner'],
-                                ['what_it_is', 'What it is'],
-                                ['use_when', 'Use it when'],
-                                ['install', 'Install command'],
-                            ] as const
-                        ).map(([field, label]) => (
-                            <label key={field} className="block">
-                                <span className="ui text-[12px] text-ink-2">{label}</span>
-                                <input
-                                    value={(draft[field] as string) ?? ''}
-                                    onChange={(e) => setDraft({ ...draft, [field]: e.target.value })}
-                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
-                                />
-                            </label>
-                        ))}
-                        <label className="block">
-                            <span className="ui text-[12px] text-ink-2">Repository URL</span>
-                            <input
-                                value={draft.links?.repo ?? ''}
-                                onChange={(e) => setDraft({ ...draft, links: { ...draft.links, repo: e.target.value } })}
-                                className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+
+                    <h3 className="ui mt-6 text-[12px] uppercase tracking-[0.08em] text-ink-3">Entry</h3>
+                    <div className="mt-2 grid gap-3">
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="ID (kebab-case)" value={draft.id} onChange={(v) => patch({ id: v })} />
+                            <Field label="Name" value={draft.name} onChange={(v) => patch({ name: v })} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field label="Author" value={draft.author} onChange={(v) => patch({ author: v })} />
+                            <Field label="Category" value={draft.category} onChange={(v) => patch({ category: v })} />
+                        </div>
+                        <Field label="One liner" value={draft.one_liner} onChange={(v) => patch({ one_liner: v })} />
+                        <Area label="What it is" value={draft.what_it_is} onChange={(v) => patch({ what_it_is: v })} />
+                        <Area label="Use it when" value={draft.use_when} onChange={(v) => patch({ use_when: v })} />
+                        <Field label="Install command" value={draft.install} onChange={(v) => patch({ install: v })} />
+                    </div>
+
+                    <h3 className="ui mt-6 text-[12px] uppercase tracking-[0.08em] text-ink-3">Links</h3>
+                    <div className="mt-2 grid gap-3">
+                        <Field label="Repository URL" value={draft.links?.repo ?? ''} onChange={(v) => patch({ links: { ...draft.links, repo: v } })} />
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field
+                                label="Skill page (optional)"
+                                value={draft.links?.skill_page ?? ''}
+                                onChange={(v) => patch({ links: { ...draft.links, skill_page: v } })}
                             />
-                        </label>
+                            <Field label="Docs (optional)" value={draft.links?.docs ?? ''} onChange={(v) => patch({ links: { ...draft.links, docs: v } })} />
+                        </div>
+                    </div>
+
+                    <h3 className="ui mt-6 text-[12px] uppercase tracking-[0.08em] text-ink-3">Popularity, with its source</h3>
+                    <div className="mt-2 grid gap-3">
                         <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                                <span className="ui text-[12px] text-ink-2">Installs</span>
-                                <input
-                                    type="number"
-                                    value={draft.popularity?.installs ?? 0}
-                                    onChange={(e) => setDraft({ ...draft, popularity: { ...draft.popularity, installs: Number(e.target.value) } })}
-                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
-                                />
-                            </label>
-                            <label className="block">
-                                <span className="ui text-[12px] text-ink-2">Installs this week</span>
-                                <input
-                                    type="number"
-                                    value={draft.popularity?.installs_weekly ?? 0}
-                                    onChange={(e) => setDraft({ ...draft, popularity: { ...draft.popularity, installs_weekly: Number(e.target.value) } })}
-                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
-                                />
-                            </label>
+                            <Field
+                                label="Installs"
+                                type="number"
+                                value={draft.popularity?.installs ?? 0}
+                                onChange={(v) => patch({ popularity: { ...draft.popularity, installs: Number(v) } })}
+                            />
+                            <Field
+                                label="Installs this week"
+                                type="number"
+                                value={draft.popularity?.installs_weekly ?? 0}
+                                onChange={(v) => patch({ popularity: { ...draft.popularity, installs_weekly: Number(v) } })}
+                            />
                         </div>
                         <div className="grid grid-cols-2 gap-3">
-                            <label className="block">
-                                <span className="ui text-[12px] text-ink-2">Popularity source</span>
-                                <input
-                                    value={draft.popularity?.source ?? ''}
-                                    placeholder="where the install count came from"
-                                    onChange={(e) => setDraft({ ...draft, popularity: { ...draft.popularity, source: e.target.value } })}
-                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
-                                />
-                            </label>
-                            <label className="block">
-                                <span className="ui text-[12px] text-ink-2">Count checked on</span>
-                                <input
-                                    type="date"
-                                    value={draft.popularity?.checked_on ?? ''}
-                                    onChange={(e) => setDraft({ ...draft, popularity: { ...draft.popularity, checked_on: e.target.value } })}
-                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
-                                />
-                            </label>
+                            <Field
+                                label="Repo stars (optional)"
+                                type="number"
+                                value={draft.popularity?.repo_stars ?? ''}
+                                onChange={(v) => patch({ popularity: { ...draft.popularity, repo_stars: v === '' ? undefined : Number(v) } })}
+                            />
+                            <Field
+                                label="Weekly change % (optional)"
+                                type="number"
+                                value={draft.popularity?.weekly_change_pct ?? ''}
+                                onChange={(v) => patch({ popularity: { ...draft.popularity, weekly_change_pct: v === '' ? undefined : Number(v) } })}
+                            />
                         </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field
+                                label="Count came from"
+                                value={draft.popularity?.source ?? ''}
+                                placeholder="page or endpoint the number was read from"
+                                onChange={(v) => patch({ popularity: { ...draft.popularity, source: v } })}
+                            />
+                            <Field
+                                label="Read on"
+                                type="date"
+                                value={draft.popularity?.checked_on ?? ''}
+                                hint={staleSince(draft.popularity?.checked_on) ? 'older than 30 days, flag it when you refresh' : undefined}
+                                onChange={(v) => patch({ popularity: { ...draft.popularity, checked_on: v } })}
+                            />
+                        </div>
+                    </div>
+
+                    <h3 className="ui mt-6 text-[12px] uppercase tracking-[0.08em] text-ink-3">Trend</h3>
+                    <div className="mt-2 grid gap-3">
                         <label className="block">
-                            <span className="ui text-[12px] text-ink-2">Trend</span>
+                            <span className="ui text-[12px] text-ink-2">Direction</span>
                             <select
                                 value={draft.trend?.direction ?? 'steady'}
-                                onChange={(e) => setDraft({ ...draft, trend: { ...draft.trend, direction: e.target.value as 'up' | 'steady' | 'flat' | 'down' } })}
+                                onChange={(e) => patch({ trend: { ...draft.trend, direction: e.target.value as Trend } })}
                                 className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
                             >
                                 <option value="up">up</option>
@@ -309,20 +480,210 @@ export default function AdminPage() {
                                 <option value="down">down</option>
                             </select>
                         </label>
+                        <Field label="Trend note (optional)" value={draft.trend?.note ?? ''} onChange={(v) => patch({ trend: { ...draft.trend, note: v } })} />
+                    </div>
+
+                    <h3 className="ui mt-6 text-[12px] uppercase tracking-[0.08em] text-ink-3">Licence</h3>
+                    <p className="ui mt-1 text-[11.5px] text-ink-3">
+                        Leave the SPDX field empty when no licence file was found; the site states that rather than guessing.
+                    </p>
+                    <div className="mt-2 grid gap-3">
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field
+                                label="SPDX"
+                                value={draft.license?.spdx ?? ''}
+                                placeholder="MIT, Apache-2.0, or empty"
+                                onChange={(v) =>
+                                    patch({
+                                        license: {
+                                            spdx: v,
+                                            scope: draft.license?.scope ?? '',
+                                            source: draft.license?.source ?? '',
+                                            checked_on: draft.license?.checked_on ?? today(),
+                                            note: draft.license?.note,
+                                        },
+                                    })
+                                }
+                            />
+                            <Field
+                                label="Scope"
+                                value={draft.license?.scope ?? ''}
+                                placeholder="what the licence covers"
+                                onChange={(v) =>
+                                    patch({
+                                        license: {
+                                            spdx: draft.license?.spdx ?? '',
+                                            scope: v,
+                                            source: draft.license?.source ?? '',
+                                            checked_on: draft.license?.checked_on ?? today(),
+                                            note: draft.license?.note,
+                                        },
+                                    })
+                                }
+                            />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field
+                                label="Licence source"
+                                value={draft.license?.source ?? ''}
+                                onChange={(v) =>
+                                    patch({
+                                        license: {
+                                            spdx: draft.license?.spdx ?? '',
+                                            scope: draft.license?.scope ?? '',
+                                            source: v,
+                                            checked_on: draft.license?.checked_on ?? today(),
+                                            note: draft.license?.note,
+                                        },
+                                    })
+                                }
+                            />
+                            <Field
+                                label="Licence read on"
+                                type="date"
+                                value={draft.license?.checked_on ?? ''}
+                                onChange={(v) =>
+                                    patch({
+                                        license: {
+                                            spdx: draft.license?.spdx ?? '',
+                                            scope: draft.license?.scope ?? '',
+                                            source: draft.license?.source ?? '',
+                                            checked_on: v,
+                                            note: draft.license?.note,
+                                        },
+                                    })
+                                }
+                            />
+                        </div>
+                        <Field
+                            label="Licence note (optional)"
+                            value={draft.license?.note ?? ''}
+                            onChange={(v) =>
+                                patch({
+                                    license: {
+                                        spdx: draft.license?.spdx ?? '',
+                                        scope: draft.license?.scope ?? '',
+                                        source: draft.license?.source ?? '',
+                                        checked_on: draft.license?.checked_on ?? today(),
+                                        note: v,
+                                    },
+                                })
+                            }
+                        />
+                    </div>
+
+                    <h3 className="ui mt-6 text-[12px] uppercase tracking-[0.08em] text-ink-3">Screenshot</h3>
+                    <div className="mt-2 grid gap-3">
+                        <Field
+                            label="Image path"
+                            value={draft.media?.screenshot ?? ''}
+                            placeholder="/shots/<file>.png"
+                            hint="the file has to exist under public/ before the build"
+                            onChange={(v) => patch({ media: { screenshot: v, alt: draft.media?.alt ?? '', credit: draft.media?.credit } })}
+                        />
+                        <div className="grid grid-cols-2 gap-3">
+                            <Field
+                                label="Alt text"
+                                value={draft.media?.alt ?? ''}
+                                onChange={(v) => patch({ media: { screenshot: draft.media?.screenshot ?? '', alt: v, credit: draft.media?.credit } })}
+                            />
+                            <Field
+                                label="Credit (optional)"
+                                value={draft.media?.credit ?? ''}
+                                onChange={(v) => patch({ media: { screenshot: draft.media?.screenshot ?? '', alt: draft.media?.alt ?? '', credit: v } })}
+                            />
+                        </div>
+                    </div>
+
+                    <h3 className="ui mt-6 text-[12px] uppercase tracking-[0.08em] text-ink-3">What people said</h3>
+                    <div className="mt-2 grid gap-4">
+                        {draft.opinions.length === 0 ? <p className="ui text-[12px] text-ink-3">No quotes yet. The site says so instead of inventing one.</p> : null}
+                        {draft.opinions.map((o, i) => (
+                            <div key={i} className="border border-line p-3">
+                                <div className="flex items-baseline justify-between">
+                                    <span className="ui text-[11.5px] text-ink-3">Quote {i + 1}</span>
+                                    <button
+                                        type="button"
+                                        onClick={() => patch({ opinions: draft.opinions.filter((_, j) => j !== i) })}
+                                        className="ui text-[11.5px] text-danger underline"
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                                <div className="mt-2 grid gap-2">
+                                    <Area
+                                        label="Quote"
+                                        value={o.quote}
+                                        onChange={(v) => patch({ opinions: draft.opinions.map((x, j) => (j === i ? { ...x, quote: v } : x)) })}
+                                    />
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Field
+                                            label="Author"
+                                            value={o.author}
+                                            onChange={(v) => patch({ opinions: draft.opinions.map((x, j) => (j === i ? { ...x, author: v } : x)) })}
+                                        />
+                                        <Field
+                                            label="Platform"
+                                            value={o.platform}
+                                            onChange={(v) => patch({ opinions: draft.opinions.map((x, j) => (j === i ? { ...x, platform: v } : x)) })}
+                                        />
+                                    </div>
+                                    <Field
+                                        label="URL"
+                                        value={o.url}
+                                        onChange={(v) => patch({ opinions: draft.opinions.map((x, j) => (j === i ? { ...x, url: v } : x)) })}
+                                    />
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <label className="block">
+                                            <span className="ui text-[12px] text-ink-2">Stance</span>
+                                            <select
+                                                value={o.stance}
+                                                onChange={(e) =>
+                                                    patch({ opinions: draft.opinions.map((x, j) => (j === i ? { ...x, stance: e.target.value as Stance } : x)) })
+                                                }
+                                                className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                            >
+                                                <option value="positive">positive</option>
+                                                <option value="negative">negative</option>
+                                                <option value="mixed">mixed</option>
+                                                <option value="caution">caution</option>
+                                            </select>
+                                        </label>
+                                        <Field
+                                            label="Scope note (optional)"
+                                            value={o.scope_note ?? ''}
+                                            onChange={(v) => patch({ opinions: draft.opinions.map((x, j) => (j === i ? { ...x, scope_note: v } : x)) })}
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                        <button
+                            type="button"
+                            onClick={() => patch({ opinions: [...draft.opinions, { ...blankOpinion }] })}
+                            className="ui w-fit border border-line px-3 py-1.5 text-[12.5px] hover:bg-surface-2"
+                        >
+                            Add a quote
+                        </button>
+                    </div>
+
+                    <h3 className="ui mt-6 text-[12px] uppercase tracking-[0.08em] text-ink-3">Status</h3>
+                    <div className="mt-2">
                         <label className="block">
-                            <span className="ui text-[12px] text-ink-2">Status</span>
+                            <span className="ui text-[12px] text-ink-2">Where this entry stands</span>
                             <select
                                 value={draft.status}
-                                onChange={(e) => setDraft({ ...draft, status: e.target.value as Row['status'] })}
+                                onChange={(e) => patch({ status: e.target.value as Status })}
                                 className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
                             >
+                                <option value="pending">draft, kept off the site</option>
                                 <option value="published">published</option>
-                                <option value="pending">pending</option>
                                 <option value="retired">retired</option>
                             </select>
                         </label>
                     </div>
-                    <div className="mt-4 flex gap-3">
+
+                    <div className="mt-5 flex gap-3">
                         <button type="button" onClick={() => void save()} className="ui border border-ink px-4 py-2 text-[13px] hover:bg-surface-2">
                             Save
                         </button>
