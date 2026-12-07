@@ -7,3 +7,4 @@ out/
 .claude/
 agent/
 .env.local
+public/api/skills.json

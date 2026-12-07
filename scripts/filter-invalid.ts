@@ -58,3 +58,39 @@ for (const c of comparisons) {
 
 writeFileSync(comparisonPath, `${JSON.stringify(keptComparisons, null, 2)}\n`);
 console.log(`filter: kept ${keptComparisons.length} of ${comparisons.length} comparison groups`);
+
+// A public read-only copy of the catalogue, so anything can build on it without
+// scraping the pages: /api/skills.json ships with the site on every deploy.
+const api = (kept as {
+    id: string;
+    name: string;
+    author: string;
+    category: string;
+    one_liner: string;
+    install: string;
+    links: Record<string, string>;
+    popularity: Record<string, unknown>;
+    trend: Record<string, unknown>;
+    license?: { spdx: string | null } | null;
+}[]).map((s) => ({
+    id: s.id,
+    name: s.name,
+    author: s.author,
+    category: s.category,
+    one_liner: s.one_liner,
+    install: s.install,
+    repo: s.links?.repo ?? null,
+    skill_page: s.links?.skill_page ?? null,
+    installs: s.popularity?.installs ?? null,
+    installs_checked_on: s.popularity?.checked_on ?? null,
+    popularity_source: s.popularity?.source ?? null,
+    trend: s.trend?.direction ?? null,
+    licence: s.license ? (s.license.spdx ?? 'all rights reserved') : null,
+    url: `/skills/${s.id}/`,
+}));
+
+writeFileSync(
+    'public/api/skills.json',
+    `${JSON.stringify({ generated_at: new Date().toISOString(), count: api.length, skills: api }, null, 2)}\n`,
+);
+console.log(`api: wrote public/api/skills.json with ${api.length} entries`);
