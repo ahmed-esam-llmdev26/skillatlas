@@ -10,6 +10,7 @@ const nav = [
     { href: '/trends/', label: 'Trends' },
     { href: '/gallery/', label: 'Gallery' },
     { href: '/sources/', label: 'Sources' },
+    { href: '/methodology/', label: 'Method' },
 ];
 
 export function Shell({ children }: { children: React.ReactNode }) {

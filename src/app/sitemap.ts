@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
         { url: absoluteUrl('/trends/'), lastModified: compiled, changeFrequency: 'weekly', priority: 0.7 },
         { url: absoluteUrl('/gallery/'), lastModified: compiled, changeFrequency: 'monthly', priority: 0.5 },
         { url: absoluteUrl('/sources/'), lastModified: compiled, changeFrequency: 'monthly', priority: 0.5 },
+        { url: absoluteUrl('/methodology/'), lastModified: compiled, changeFrequency: 'monthly', priority: 0.6 },
     ];
 
     const entries: MetadataRoute.Sitemap = skills.map((s) => ({
