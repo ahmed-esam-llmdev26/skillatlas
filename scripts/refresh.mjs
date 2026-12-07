@@ -67,7 +67,9 @@ const list = await fetch(`${url}/rest/v1/skills?select=id,links,popularity,licen
     headers: { apikey: anonKey, authorization: `Bearer ${bearer}`, accept: 'application/json' },
 });
 if (!list.ok) throw new Error(`reading skills: ${list.status}`);
-const rows = (await list.json()).filter((r) => !only || only.has(r.id));
+// Entries the owner asked to leave alone are never touched by the refresh.
+const protectedIds = new Set(['design-mobile-apps', 'hyperframes-cli', 'media-use']);
+const rows = (await list.json()).filter((r) => !protectedIds.has(r.id) && (!only || only.has(r.id)));
 console.log(`refresh: ${rows.length} published entries${dryRun ? ' (dry run, nothing is written)' : ''}`);
 
 let changed = 0;
@@ -106,10 +108,15 @@ for (const row of rows) {
             if (repo.stargazers_count !== pop.repo_stars) notes.push(`stars ${pop.repo_stars ?? 'none'} -> ${repo.stargazers_count}`);
             pop.repo_stars = repo.stargazers_count;
         }
-        const spdx = repo.license ? (repo.license.spdx_id ?? null) : null;
+        const fileScoped = Boolean(lic?.scope) && !/^repository /i.test(lic.scope);
+        if (fileScoped) {
+            // The licence was read from a file inside a subfolder; the repository-level answer says nothing about it.
+            notes.push('licence: read from a file in a subfolder, repository answer does not apply, kept');
+        }
+        const spdx = fileScoped ? (lic.spdx ?? null) : repo.license ? (repo.license.spdx_id ?? null) : null;
         const old = lic?.spdx ?? null;
         if (spdx !== old) notes.push(`licence ${old ?? 'none'} -> ${spdx ?? 'none'}`);
-        next.license = {
+        if (!fileScoped) next.license = {
             ...(lic ?? {}),
             spdx,
             scope: lic?.scope ?? `repository ${repo.full_name}`,
