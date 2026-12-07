@@ -333,20 +333,31 @@ export default function AdminPage() {
     async function uploadShot(file?: File) {
         if (!supabase || !buildDraft || !file) return;
         setError(null);
-        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
-        const key = `${buildDraft.skill_id || 'build'}-${Date.now()}.${ext}`;
-        const { error: err } = await supabase.storage.from('gallery').upload(key, file, {
-            cacheControl: '3600',
-            upsert: false,
-            contentType: file.type || 'image/png',
-        });
-        if (err) {
-            setError(`Upload failed: ${err.message}`);
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+        if (!token || !base) {
+            setError('Not signed in, so the upload was refused.');
             return;
         }
-        const { data } = supabase.storage.from('gallery').getPublicUrl(key);
-        setBuildDraft({ ...buildDraft, screenshot: data.publicUrl });
-        setNote(`Screenshot uploaded to ${key}. Save the build to keep it.`);
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+        const key = `gallery/${buildDraft.skill_id || 'build'}-${Date.now()}.${ext}`;
+        const res = await fetch(`${base}/storage/v1/object/${key}`, {
+            method: 'POST',
+            headers: {
+                authorization: `Bearer ${token}`,
+                'content-type': file.type || 'image/png',
+                'cache-control': '3600',
+                'x-upsert': 'false',
+            },
+            body: file,
+        });
+        if (!res.ok) {
+            setError(`Upload failed: ${res.status} ${(await res.text()).slice(0, 140)}`);
+            return;
+        }
+        setBuildDraft({ ...buildDraft, screenshot: `${base}/storage/v1/object/public/${key}` });
+        setNote('Screenshot uploaded. Save the build to keep it.');
     }
 
     async function setBuildStatus(build: Build, status: Status) {
