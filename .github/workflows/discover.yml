@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '17 * * * *'
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: 'Re-draft the entries the job already published'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -28,4 +33,5 @@ jobs:
           SUPABASE_ADMIN_PASSWORD: ${{ secrets.SUPABASE_ADMIN_PASSWORD }}
           GITHUB_TOKEN: ${{ github.token }}
           DISCOVER_LIMIT: '3'
+          DISCOVER_REFRESH: ${{ inputs.refresh }}
         run: node scripts/discover.mjs

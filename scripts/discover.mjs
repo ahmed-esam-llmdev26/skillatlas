@@ -11,7 +11,7 @@
 // signs in with SUPABASE_ADMIN_EMAIL and SUPABASE_ADMIN_PASSWORD from the runner's secrets. With no
 // credentials it stays in dry-run and writes a preview, so a missing secret fails quietly instead of
 // half-publishing.
-import { writeFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 
 const url = process.env.SUPABASE_URL;
 const anonKey = process.env.SUPABASE_ANON_KEY;
@@ -182,6 +182,37 @@ function fromSkillFile(md, fallbackName) {
     };
 }
 
+/** A grounded "use it when" line, built only from what the skill's own description states. */
+function useWhenFrom(description, ownLine) {
+    if (ownLine) return ownLine;
+    const d = description.replace(/\s+/g, ' ').replace(/\.$/, '').trim();
+    const verb = /^(design|get|make|build|create|generate|edit|write|run|review|analyse|analyze|check|convert|deploy|test|debug|scaffold|manage|find|search|turn|render|plan|refactor|improve|fix|install|set|add|extract|summari[sz]e|translate|format|automate|extend|wrap|query|audit|optimise|optimize)\b/i;
+    if (verb.test(d)) return `Use when you need to ${d.charAt(0).toLowerCase()}${d.slice(1)}.`;
+    return `Use when the work matches what the skill says it does: ${d}.`;
+}
+
+/** The first real image in the repository README, if it has one that is not a badge or a chart. */
+async function readmeImage(repo, headers) {
+    try {
+        const res = await fetch(`https://api.github.com/repos/${repo.full_name}/readme`, {
+            headers: { ...headers, accept: 'application/vnd.github.raw' },
+        });
+        if (!res.ok) return null;
+        const md = await res.text();
+        for (const match of md.matchAll(/!\[([^\]]*)\]\((https?:\/\/[^)\s]+)\)/g)) {
+            const alt = match[1].trim();
+            const src = match[2];
+            if (!alt || /star|badge|shield|chart|logo/i.test(alt)) continue;
+            if (/star-history|shields\.io|badge/i.test(src)) continue;
+            if (!/\.(png|jpe?g|webp)(\?|$)/i.test(src)) continue;
+            return { screenshot: src, alt };
+        }
+    } catch {
+        /* no image is a fine outcome */
+    }
+    return null;
+}
+
 function categoryOf(description) {
     if (!description) return 'discovery';
     for (const [name, pattern] of CATEGORY_HINTS) if (pattern.test(description)) return name;
@@ -189,14 +220,35 @@ function categoryOf(description) {
 }
 
 const token = dryRun ? null : await signIn();
-const known = await existing(token);
+// Refresh mode re-drafts the entries the job already published, so a better draft reaches the
+// rows it wrote before rather than leaving them thin.
+const refresh = /^(1|true)$/i.test(process.env.DISCOVER_REFRESH ?? '');
+// A capture kept in the repository wins over anything the job could find on its own.
+const captures = JSON.parse(await readFile(new URL('../content/captures.json', import.meta.url), 'utf8'));
 const candidates = [];
-for (const sitemap of SITEMAPS) {
-    const xml = await text(sitemap);
-    for (const c of skillUrls(xml)) {
-        const sourceKey = `${c.owner}/${c.repo}#${c.skill}`;
-        if (known.has(c.skill) || known.has(sourceKey)) continue;
-        candidates.push({ ...c, sourceKey });
+if (refresh) {
+    const res = await fetch(
+        `${url}/rest/v1/skills?select=id,source_key&provenance->>drafted_by=eq.hourly%20discovery%20job`,
+        { headers: { apikey: anonKey, authorization: `Bearer ${token}`, accept: 'application/json' } },
+    );
+    if (!res.ok) throw new Error(`reading drafted rows: ${res.status} ${(await res.text()).slice(0, 160)}`);
+    for (const row of await res.json()) {
+        if (!row.source_key) continue;
+        const [repoPart, skill] = row.source_key.split('#');
+        const [owner, repo] = repoPart.split('/');
+        if (!owner || !repo || !skill) continue;
+        candidates.push({ url: `https://www.skills.sh/${owner}/${repo}/${skill}`, owner, repo, skill, sourceKey: row.source_key });
+    }
+    console.log(`discovery: refreshing ${candidates.length} entries the job published earlier`);
+} else {
+    const known = await existing(token);
+    for (const sitemap of SITEMAPS) {
+        const xml = await text(sitemap);
+        for (const c of skillUrls(xml)) {
+            const sourceKey = `${c.owner}/${c.repo}#${c.skill}`;
+            if (known.has(c.skill) || known.has(sourceKey)) continue;
+            candidates.push({ ...c, sourceKey });
+        }
     }
 }
 
@@ -238,20 +290,24 @@ for (const candidate of candidates) {
         continue;
     }
 
+    const capture = captures[candidate.skill] ?? null;
+    const image = capture ? null : await readmeImage(repo, ghHeaders);
     const licence = repo.license
         ? {
               spdx: repo.license.spdx_id ?? null,
               scope: `repository ${repo.full_name}`,
               source: `https://api.github.com/repos/${repo.full_name}/license`,
               checked_on: today(),
-              note: repo.license.spdx_id ? undefined : 'GitHub reports a licence file it cannot name.',
+              note: repo.license.spdx_id
+                  ? `${repo.license.spdx_id} as GitHub reads the repository licence file; read ${today()}.`
+                  : `GitHub reports a licence file it cannot name; read ${today()}.`,
           }
         : {
               spdx: null,
               scope: `repository ${repo.full_name}`,
               source: `https://api.github.com/repos/${repo.full_name}`,
               checked_on: today(),
-              note: 'No licence file in the repository, which means all rights reserved.',
+              note: `No licence file in the repository, which means all rights reserved; read ${today()}.`,
           };
 
     rows.push({
@@ -261,7 +317,7 @@ for (const candidate of candidates) {
         category: categoryOf(own.description),
         one_liner: own.description.length > 160 ? `${own.description.slice(0, 157).trimEnd()}...` : own.description,
         what_it_is: own.description,
-        use_when: own.useWhen ?? "The skill's own description does not say when to use it.",
+        use_when: useWhenFrom(own.description, own.useWhen),
         install: data.install,
         status: 'published',
         links: { repo: data.repo, skill_page: candidate.url },
@@ -276,13 +332,18 @@ for (const candidate of candidates) {
         trend: { direction: 'steady', note: 'First reading; no earlier count to compare with.' },
         license: licence,
         opinions: [],
-        media: null,
+        media: capture
+            ? capture
+            : image
+              ? { screenshot: image.screenshot, alt: image.alt, credit: `image from the ${repo.full_name} README` }
+              : null,
         source_key: candidate.sourceKey,
         provenance: {
             drafted_by: 'hourly discovery job',
             drafted_on: today(),
             last_checked: today(),
             sources: ['skills.sh directory page', 'GitHub API', 'the skill SKILL.md'],
+            category_basis: 'keyword decision over the description; the directory page lists no category',
         },
     });
     if (rows.length >= LIMIT) break;

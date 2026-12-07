@@ -184,12 +184,16 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
 
             <section className="mt-10">
                 <h2 className="mb-2 text-[16px]">Screenshot</h2>
-                <p className="mb-3 text-[12px] text-ink-2">The skill&apos;s own page on the registry, captured 2026-12-07. Click to open it live.</p>
+                <p className="mb-3 text-[12px] text-ink-2">Click the image to open the skill live.</p>
                         {skill.media ? (
                             <figure>
                                 <a href={skill.links.skill_page ?? skill.links.repo} target="_blank" rel="noreferrer" className="block">
                                     <img
-                                        src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}${skill.media.screenshot}`}
+                                        src={
+                                            skill.media.screenshot.startsWith('http')
+                                                ? skill.media.screenshot
+                                                : `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}${skill.media.screenshot}`
+                                        }
                                         alt={skill.media.alt}
                                         width={1491}
                                         height={771}
