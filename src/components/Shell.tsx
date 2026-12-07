@@ -8,6 +8,7 @@ const nav = [
     { href: '/skills/', label: 'All skills' },
     { href: '/compare/', label: 'Compare' },
     { href: '/trends/', label: 'Trends' },
+    { href: '/gallery/', label: 'Gallery' },
     { href: '/sources/', label: 'Sources' },
 ];
 

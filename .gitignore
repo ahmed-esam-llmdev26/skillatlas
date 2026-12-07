@@ -10,3 +10,5 @@ agent/
 public/api/skills.json
 content/health.json
 public/api/health.json
+content/gallery.json
+public/api/gallery.json

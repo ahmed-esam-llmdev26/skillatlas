@@ -13,7 +13,8 @@
     "sync": "node scripts/sync-from-supabase.mjs",
     "filter": "tsx scripts/filter-invalid.ts",
     "discover": "node scripts/discover.mjs",
-    "health": "node scripts/health.mjs"
+    "health": "node scripts/health.mjs",
+    "gallery": "node scripts/gallery.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

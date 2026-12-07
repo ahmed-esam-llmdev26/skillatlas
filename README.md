@@ -39,3 +39,30 @@ npm run ingest     # refresh repo stars from the GitHub API (--write to save)
 ## Sources
 
 Install counts and weekly deltas: linkly.ai and openskills.app, read 2026-12-07. Registry: skills.sh. Licence: GitHub licence API. Quality: skillland validator, Agent Trust Hub, Socket and Snyk audit badges where present. Every number on the site carries its source and read date on `/sources`.
+
+## API
+
+Three read-only JSON feeds, regenerated on every build:
+
+- `/api/skills.json` — every published entry, the same data the pages render.
+- `/api/health.json` — the per-repository health report (archived, licence, last commit, stars).
+- `/api/gallery.json` — published builds from the gallery, permission-granted only.
+
+There is no write API. The submission queue is write-only from the public side: anyone holding the
+anon key can insert a row into `public.builds` or `public.skills` with `status = 'pending'` and
+nothing else. Row-level security rejects any insert that tries to arrive already published, and the
+anon role cannot read pending rows or delete anything. A moderator publishes from the dashboard.
+
+## Health checks
+
+`npm run health` reads each entry's own repository once per build and records what it finds in
+`content/health.json`. An archived or disabled repository, a licence that changed away from the one
+the entry recorded, or a year without a commit marks the entry unmaintained; the page says so at the
+top of the entry instead of presenting a dead project as a live one. A repository that cannot be read
+is recorded as unknown, never as healthy.
+
+## Gallery
+
+`npm run gallery` pulls published builds from `public.builds` into `content/gallery.json` and
+`public/api/gallery.json`. A build only renders when its builder gave permission, and the page says
+who built it and whether it came from the skill's author or someone else.

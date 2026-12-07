@@ -22,12 +22,6 @@ jobs:
       - name: Queue new candidates
         env:
           SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
-          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56cHF0bnN3dmRvcHhnZG1keGRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDU1NTgsImV4cCI6MjExMjE4MTU1OH0.RMuNNYyEIDJzw4lnYOIFIO8EQUuL_VZ1oSgWnwvWehE
           DISCOVER_LIMIT: '3'
-        run: |
-          if [ -z "$SUPABASE_SERVICE_KEY" ]; then
-            echo "SUPABASE_SERVICE_KEY is not set, running a dry discovery so the job still reports what it sees"
-            node scripts/discover.mjs --dry-run
-            exit 0
-          fi
-          node scripts/discover.mjs
+        run: node scripts/discover.mjs

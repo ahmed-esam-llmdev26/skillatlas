@@ -3,13 +3,14 @@
 // and put them in the queue as drafts. Nothing here publishes anything: a row lands
 // as `pending`, thin on purpose, and a person finishes it in the dashboard.
 //
-// Needs SUPABASE_URL and SUPABASE_SERVICE_KEY (write access, kept in the workflow's
-// secrets, never in the repository). Without them it runs in dry-run mode and only
-// prints what it would queue.
+// Writes with the public anon key, because the queue table grants anon insert of
+// rows whose status is 'pending' and nothing else: no secret to keep, and the worst
+// a leaked key can do is add a draft a person still has to approve. Without the
+// environment it runs in dry-run mode and only prints what it would queue.
 import { writeFile } from 'node:fs/promises';
 
 const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_SERVICE_KEY;
+const key = process.env.SUPABASE_ANON_KEY;
 const dryRun = process.argv.includes('--dry-run') || !url || !key;
 // One place to tune the queue: the catalogue is curated, so the job only offers
 // skills people actually install, and it offers them at a rate a person can review.
@@ -156,16 +157,29 @@ if (dryRun) {
     process.exit(0);
 }
 
-const res = await fetch(`${url}/rest/v1/skills`, {
-    method: 'POST',
-    headers: {
-        apikey: key,
-        authorization: `Bearer ${key}`,
-        'content-type': 'application/json',
-        prefer: 'resolution=ignore-duplicates,return=representation',
-    },
-    body: JSON.stringify(queued),
-});
-if (!res.ok) throw new Error(`queueing: ${res.status} ${await res.text()}`);
-const inserted = await res.json();
-console.log(`discovery: queued ${inserted.length} drafts for review: ${inserted.map((r) => r.id).join(', ')}`);
+// One row at a time: the anon role cannot see drafts it did not write, so it cannot
+// pre-check for duplicates either. A 409 means someone already queued that skill.
+let queuedCount = 0;
+for (const row of queued) {
+    const res = await fetch(`${url}/rest/v1/skills`, {
+        method: 'POST',
+        headers: {
+            apikey: key,
+            authorization: `Bearer ${key}`,
+            'content-type': 'application/json',
+            // return=minimal on purpose: the anon role may insert drafts but may not
+            // read them back, so asking for the row would be refused by the select policy.
+            prefer: 'return=minimal',
+        },
+        body: JSON.stringify([row]),
+    });
+    if (res.status === 409) {
+        console.log(`  already queued: ${row.id}`);
+        continue;
+    }
+    if (!res.ok) throw new Error(`queueing ${row.id}: ${res.status} ${await res.text()}`);
+    queuedCount += 1;
+    console.log(`  queued: ${row.id} (${row.popularity.installs?.toLocaleString('en-US') ?? 'no count'} installs)`);
+}
+console.log(`discovery: queued ${queuedCount} of ${queued.length} candidates for review`);
+
