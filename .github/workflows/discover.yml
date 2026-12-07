@@ -23,7 +23,7 @@ jobs:
         env:
           SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
-          DISCOVER_LIMIT: '8'
+          DISCOVER_LIMIT: '3'
         run: |
           if [ -z "$SUPABASE_SERVICE_KEY" ]; then
             echo "SUPABASE_SERVICE_KEY is not set, running a dry discovery so the job still reports what it sees"

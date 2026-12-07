@@ -11,7 +11,14 @@ import { writeFile } from 'node:fs/promises';
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_SERVICE_KEY;
 const dryRun = process.argv.includes('--dry-run') || !url || !key;
-const LIMIT = Number(process.env.DISCOVER_LIMIT ?? 8);
+// One place to tune the queue: the catalogue is curated, so the job only offers
+// skills people actually install, and it offers them at a rate a person can review.
+const MIN_INSTALLS = Number(process.env.DISCOVER_MIN_INSTALLS ?? 50_000);
+// Rate, with the arithmetic in the open: a random 300-skill sample of the 20,000 on
+// the directory had 7% above the floor, so roughly 1,400 qualify. Three weeks is 504
+// hours, and 1,400 / 504 is about 2.8 an hour. Three an hour clears the backlog in
+// about three weeks and leaves room for whatever is published meanwhile.
+const LIMIT = Number(process.env.DISCOVER_LIMIT ?? 3);
 
 const SITEMAPS = ['https://www.skills.sh/sitemap-skills-1.xml', 'https://www.skills.sh/sitemap-skills-2.xml'];
 
@@ -93,10 +100,13 @@ for (const sitemap of SITEMAPS) {
     }
 }
 
-console.log(`discovery: ${candidates.length} skills on the directory that the catalogue does not have`);
+console.log(
+    `discovery: ${candidates.length} skills on the directory that the catalogue does not have; ` +
+        `queueing up to ${LIMIT} of those with at least ${MIN_INSTALLS.toLocaleString('en-US')} installs`,
+);
 
 const queued = [];
-for (const candidate of candidates.slice(0, LIMIT)) {
+for (const candidate of candidates) {
     let data;
     try {
         data = await pageData(candidate);
@@ -106,6 +116,9 @@ for (const candidate of candidates.slice(0, LIMIT)) {
     }
     if (!data.install || !data.repo) {
         console.warn(`skip ${candidate.url}: no install command on the page`);
+        continue;
+    }
+    if (data.installs === null || data.installs < MIN_INSTALLS) {
         continue;
     }
     const row = {
@@ -129,6 +142,7 @@ for (const candidate of candidates.slice(0, LIMIT)) {
         provenance: `found by the hourly job on ${today()}`,
     };
     queued.push(row);
+    if (queued.length >= LIMIT) break;
 }
 
 if (queued.length === 0) {
