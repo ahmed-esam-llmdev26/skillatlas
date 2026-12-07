@@ -226,6 +226,7 @@ export default function AdminPage() {
     const [error, setError] = useState<string | null>(null);
     const [rows, setRows] = useState<Row[]>([]);
     const [draft, setDraft] = useState<Row | null>(null);
+    const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
     const [note, setNote] = useState<string | null>(null);
     const [comparisons, setComparisons] = useState<Comparison[]>([]);
     const [compDraft, setCompDraft] = useState<Comparison | null>(null);
@@ -374,6 +375,18 @@ export default function AdminPage() {
         else {
             setNote(`${payload.group} saved with ${pairs.length} head-to-heads.`);
             setCompDraft(null);
+            await load();
+        }
+    }
+
+    async function deleteRow(row: Row) {
+        if (!supabase) return;
+        const { error: err, count } = await supabase.from('skills').delete({ count: 'exact' }).eq('id', row.id);
+        setConfirmDelete(null);
+        if (err) setError(err.message);
+        else if (!count) setError(`${row.name} was not deleted: the database allowed no row to be removed.`);
+        else {
+            setNote(`${row.name} was deleted. This cannot be undone.`);
             await load();
         }
     }
@@ -535,6 +548,21 @@ export default function AdminPage() {
                                         Restore
                                     </button>
                                 )}
+                                {confirmDelete === r.id ? (
+                                    <span className="ui ml-3 text-[12.5px]">
+                                        Delete {r.name} for good?{' '}
+                                        <button type="button" onClick={() => void deleteRow(r)} className="ml-1 text-danger underline">
+                                            Confirm delete
+                                        </button>{' '}
+                                        <button type="button" onClick={() => setConfirmDelete(null)} className="ml-1 underline">
+                                            Cancel
+                                        </button>
+                                    </span>
+                                ) : (
+                                    <button type="button" onClick={() => setConfirmDelete(r.id)} className="ui ml-3 text-[12.5px] text-danger underline">
+                                        Delete
+                                    </button>
+                                )}
                             </td>
                         </tr>
                     ))}
@@ -586,8 +614,8 @@ export default function AdminPage() {
                             <Field
                                 label="Installs this week"
                                 type="number"
-                                value={draft.popularity?.installs_weekly ?? 0}
-                                onChange={(v) => patch({ popularity: { ...draft.popularity, installs_weekly: Number(v) } })}
+                                value={draft.popularity?.installs_weekly ?? ''}
+                                onChange={(v) => patch({ popularity: { ...draft.popularity, installs_weekly: v.trim() === '' ? undefined : Number(v) } })}
                             />
                         </div>
                         <div className="grid grid-cols-2 gap-3">

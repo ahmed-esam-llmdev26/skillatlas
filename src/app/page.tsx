@@ -74,7 +74,7 @@ export default function CataloguePage() {
                                     <p className="truncate text-[12px] text-ink-2">{s.trend.note ?? s.one_liner}</p>
                                 </div>
                                 <span className="num shrink-0 text-right text-[13px]">
-                                    <span className="text-ink">{formatCount(s.popularity.installs_weekly ?? 0)}</span>
+                                    <span className="text-ink">{typeof s.popularity.installs_weekly === 'number' ? formatCount(s.popularity.installs_weekly) : '—'}</span>
                                     {change !== null ? (
                                         <span className={`ml-2 text-[11px] ${change < 0 ? 'text-danger' : 'text-accent'}`}>
                                             {change > 0 ? '+' : ''}

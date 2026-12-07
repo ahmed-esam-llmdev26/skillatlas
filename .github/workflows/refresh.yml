@@ -1,0 +1,29 @@
+name: Refresh measured signals
+
+# Once a week, re-reads installs, repository stars and licence for every published entry and moves
+# their read dates. It never changes status or any written text.
+
+on:
+  schedule:
+    - cron: '41 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Re-read installs, stars and licence
+        env:
+          SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56cHF0bnN3dmRvcHhnZG1keGRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDU1NTgsImV4cCI6MjExMjE4MTU1OH0.RMuNNYyEIDJzw4lnYOIFIO8EQUuL_VZ1oSgWnwvWehE
+          SUPABASE_ADMIN_EMAIL: ${{ secrets.SUPABASE_ADMIN_EMAIL }}
+          SUPABASE_ADMIN_PASSWORD: ${{ secrets.SUPABASE_ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/refresh.mjs
