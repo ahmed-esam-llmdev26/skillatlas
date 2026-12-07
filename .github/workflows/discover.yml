@@ -1,0 +1,33 @@
+name: Discover new skills
+
+# The catalogue is filled by hand; this finds candidates and parks them in the queue.
+# It never publishes and never commits, so a quiet hour costs one small run.
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Queue new candidates
+        env:
+          SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+          DISCOVER_LIMIT: '8'
+        run: |
+          if [ -z "$SUPABASE_SERVICE_KEY" ]; then
+            echo "SUPABASE_SERVICE_KEY is not set, running a dry discovery so the job still reports what it sees"
+            node scripts/discover.mjs --dry-run
+            exit 0
+          fi
+          node scripts/discover.mjs

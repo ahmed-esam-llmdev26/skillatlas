@@ -67,6 +67,11 @@ const blank: Row = {
 
 const blankOpinion: Opinion = { quote: '', author: '', platform: '', url: '', stance: 'positive' };
 
+type Pair = { a: string; b: string; use_a_when: string; use_b_when: string };
+type Comparison = { group: string; members: string[]; pairs: Pair[]; verdict: string; status: Status };
+
+const blankComparison: Comparison = { group: '', members: [], pairs: [], verdict: '', status: 'pending' };
+
 const statusLabel: Record<Status, string> = { published: 'published', pending: 'draft', retired: 'retired' };
 
 /** A figure with no read date, or one read more than a month ago, is not a current figure. */
@@ -195,6 +200,8 @@ export default function AdminPage() {
     const [rows, setRows] = useState<Row[]>([]);
     const [draft, setDraft] = useState<Row | null>(null);
     const [note, setNote] = useState<string | null>(null);
+    const [comparisons, setComparisons] = useState<Comparison[]>([]);
+    const [compDraft, setCompDraft] = useState<Comparison | null>(null);
 
     useEffect(() => {
         if (!supabase) return;
@@ -210,6 +217,8 @@ export default function AdminPage() {
 
     async function load() {
         if (!supabase) return;
+        const { data: comps } = await supabase.from('comparisons').select('*').order('group');
+        if (comps) setComparisons(comps as Comparison[]);
         const { data, error: err } = await supabase.from('skills').select('*').order('name');
         if (err) setError(err.message);
         else
@@ -249,6 +258,34 @@ export default function AdminPage() {
                 }`,
             );
             setDraft(null);
+            await load();
+        }
+    }
+
+    async function saveComparison() {
+        if (!supabase || !compDraft) return;
+        setError(null);
+        const pairs = compDraft.pairs.filter((p) => p.a && p.b && p.a !== p.b && p.use_a_when.trim() && p.use_b_when.trim());
+        if (!/^[a-z0-9][a-z0-9-]*$/.test(compDraft.group)) {
+            setError('Group id must be lowercase kebab-case.');
+            return;
+        }
+        if (pairs.length === 0) {
+            setError('A comparison needs at least one pair with both lines filled in.');
+            return;
+        }
+        if (!compDraft.verdict.trim()) {
+            setError('A comparison needs a verdict.');
+            return;
+        }
+        const members: string[] = [];
+        for (const p of pairs) for (const id of [p.a, p.b]) if (!members.includes(id)) members.push(id);
+        const payload = { group: compDraft.group, members, pairs, verdict: compDraft.verdict.trim(), status: compDraft.status };
+        const { error: err } = await supabase.from('comparisons').upsert(payload, { onConflict: 'group' });
+        if (err) setError(err.message);
+        else {
+            setNote(`${payload.group} saved with ${pairs.length} head-to-heads.`);
+            setCompDraft(null);
             await load();
         }
     }
@@ -335,6 +372,37 @@ export default function AdminPage() {
                     {rows.filter((r) => r.status === 'pending').length} draft · {rows.filter((r) => r.status === 'retired').length} retired
                 </span>
             </div>
+
+            {rows.some((r) => r.status === 'pending') ? (
+                <section className="mt-8 border border-line p-4">
+                    <h2 className="text-[18px]">Queue</h2>
+                    <p className="ui mt-1 text-[12px] text-ink-3">
+                        Found by the hourly job, waiting for someone to finish them. They stay off the site until published.
+                    </p>
+                    <ul className="mt-3 grid gap-2">
+                        {rows
+                            .filter((r) => r.status === 'pending')
+                            .map((r) => (
+                                <li key={r.id} className="flex flex-wrap items-baseline justify-between gap-2 text-[13.5px]">
+                                    <span>
+                                        {r.name || r.id} <span className="ui text-[12px] text-ink-3">{r.author}</span>
+                                    </span>
+                                    <span className="flex gap-3">
+                                        <button type="button" onClick={() => setDraft({ ...blank, ...r })} className="ui text-[12.5px] underline">
+                                            Finish it
+                                        </button>
+                                        <button type="button" onClick={() => void setStatus(r, 'published')} className="ui text-[12.5px] underline">
+                                            Publish
+                                        </button>
+                                        <button type="button" onClick={() => void setStatus(r, 'retired')} className="ui text-[12.5px] text-danger underline">
+                                            Drop
+                                        </button>
+                                    </span>
+                                </li>
+                            ))}
+                    </ul>
+                </section>
+            ) : null}
 
             <table className="mt-6 w-full border-collapse text-left">
                 <thead>
@@ -693,6 +761,161 @@ export default function AdminPage() {
                     </div>
                 </section>
             ) : null}
+
+            <section className="mt-12">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                    <h2 className="text-[22px]">Comparisons</h2>
+                    <button
+                        type="button"
+                        onClick={() => setCompDraft({ ...blankComparison })}
+                        className="ui border border-ink px-3 py-1.5 text-[13px] hover:bg-surface-2"
+                    >
+                        New group
+                    </button>
+                </div>
+                <p className="ui mt-1 text-[12px] text-ink-3">
+                    Every head-to-head is two-sided: what makes you pick one, and what makes you pick the other.
+                </p>
+
+                <table className="mt-4 w-full border-collapse text-left">
+                    <thead>
+                        <tr className="ui border-b border-ink text-[12px] text-ink-2">
+                            <th scope="col" className="py-2 pr-4 font-normal">Group</th>
+                            <th scope="col" className="py-2 pr-4 font-normal">Members</th>
+                            <th scope="col" className="py-2 pr-4 font-normal">Pairs</th>
+                            <th scope="col" className="py-2 pr-4 font-normal">Status</th>
+                            <th scope="col" className="py-2 font-normal">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {comparisons.map((c) => (
+                            <tr key={c.group} className="border-b border-line text-[13.5px]">
+                                <td className="py-2 pr-4">{c.group}</td>
+                                <td className="py-2 pr-4 text-ink-2">{c.members.length}</td>
+                                <td className="py-2 pr-4 text-ink-2">{c.pairs.length}</td>
+                                <td className="py-2 pr-4 text-ink-2">{statusLabel[c.status]}</td>
+                                <td className="py-2">
+                                    <button type="button" onClick={() => setCompDraft({ ...c })} className="ui text-[12.5px] underline">
+                                        Edit
+                                    </button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+
+                {compDraft ? (
+                    <div className="mt-6 max-w-[760px] border border-line p-4">
+                        <div className="grid gap-3">
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field label="Group id (kebab-case)" value={compDraft.group} onChange={(v) => setCompDraft({ ...compDraft, group: v })} />
+                                <label className="block">
+                                    <span className="ui text-[12px] text-ink-2">Status</span>
+                                    <select
+                                        value={compDraft.status}
+                                        onChange={(e) => setCompDraft({ ...compDraft, status: e.target.value as Status })}
+                                        className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                    >
+                                        <option value="pending">draft, kept off the site</option>
+                                        <option value="published">published</option>
+                                        <option value="retired">retired</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <Area label="Verdict" value={compDraft.verdict} onChange={(v) => setCompDraft({ ...compDraft, verdict: v })} />
+
+                            {compDraft.pairs.map((pair, i) => (
+                                <div key={i} className="border border-line p-3">
+                                    <div className="flex items-baseline justify-between">
+                                        <span className="ui text-[11.5px] text-ink-3">Head to head {i + 1}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setCompDraft({ ...compDraft, pairs: compDraft.pairs.filter((_, j) => j !== i) })}
+                                            className="ui text-[11.5px] text-danger underline"
+                                        >
+                                            Remove
+                                        </button>
+                                    </div>
+                                    <div className="mt-2 grid gap-2">
+                                        <div className="grid grid-cols-2 gap-2">
+                                            <label className="block">
+                                                <span className="ui text-[12px] text-ink-2">Use this</span>
+                                                <select
+                                                    value={pair.a}
+                                                    onChange={(e) =>
+                                                        setCompDraft({
+                                                            ...compDraft,
+                                                            pairs: compDraft.pairs.map((x, j) => (j === i ? { ...x, a: e.target.value } : x)),
+                                                        })
+                                                    }
+                                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                                >
+                                                    <option value="">pick an entry</option>
+                                                    {rows.map((r) => (
+                                                        <option key={r.id} value={r.id}>
+                                                            {r.id}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </label>
+                                            <label className="block">
+                                                <span className="ui text-[12px] text-ink-2">or this</span>
+                                                <select
+                                                    value={pair.b}
+                                                    onChange={(e) =>
+                                                        setCompDraft({
+                                                            ...compDraft,
+                                                            pairs: compDraft.pairs.map((x, j) => (j === i ? { ...x, b: e.target.value } : x)),
+                                                        })
+                                                    }
+                                                    className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                                >
+                                                    <option value="">pick an entry</option>
+                                                    {rows.map((r) => (
+                                                        <option key={r.id} value={r.id}>
+                                                            {r.id}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </label>
+                                        </div>
+                                        <Area
+                                            label="Use the first when"
+                                            value={pair.use_a_when}
+                                            onChange={(v) =>
+                                                setCompDraft({ ...compDraft, pairs: compDraft.pairs.map((x, j) => (j === i ? { ...x, use_a_when: v } : x)) })
+                                            }
+                                        />
+                                        <Area
+                                            label="Use the second when"
+                                            value={pair.use_b_when}
+                                            onChange={(v) =>
+                                                setCompDraft({ ...compDraft, pairs: compDraft.pairs.map((x, j) => (j === i ? { ...x, use_b_when: v } : x)) })
+                                            }
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+
+                            <button
+                                type="button"
+                                onClick={() => setCompDraft({ ...compDraft, pairs: [...compDraft.pairs, { a: '', b: '', use_a_when: '', use_b_when: '' }] })}
+                                className="ui w-fit border border-line px-3 py-1.5 text-[12.5px] hover:bg-surface-2"
+                            >
+                                Add a head-to-head
+                            </button>
+                        </div>
+                        <div className="mt-4 flex gap-3">
+                            <button type="button" onClick={() => void saveComparison()} className="ui border border-ink px-4 py-2 text-[13px] hover:bg-surface-2">
+                                Save group
+                            </button>
+                            <button type="button" onClick={() => setCompDraft(null)} className="ui border border-line px-4 py-2 text-[13px]">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
+            </section>
         </div>
     );
 }
