@@ -1,7 +1,8 @@
 name: Discover new skills
 
-# The catalogue is filled by hand; this finds candidates and parks them in the queue.
-# It never publishes and never commits, so a quiet hour costs one small run.
+# Fills the catalogue on its own: reads the public directory, drafts each candidate from the
+# skill's own SKILL.md and the GitHub API, and publishes it under the dashboard account. It never
+# commits; the 15-minute build picks up whatever it published.
 
 on:
   schedule:
@@ -19,9 +20,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Queue new candidates
+      - name: Draft and publish new skills
         env:
           SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
           SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56cHF0bnN3dmRvcHhnZG1keGRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDU1NTgsImV4cCI6MjExMjE4MTU1OH0.RMuNNYyEIDJzw4lnYOIFIO8EQUuL_VZ1oSgWnwvWehE
+          SUPABASE_ADMIN_EMAIL: ${{ secrets.SUPABASE_ADMIN_EMAIL }}
+          SUPABASE_ADMIN_PASSWORD: ${{ secrets.SUPABASE_ADMIN_PASSWORD }}
+          GITHUB_TOKEN: ${{ github.token }}
           DISCOVER_LIMIT: '3'
         run: node scripts/discover.mjs

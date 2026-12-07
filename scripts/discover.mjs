@@ -1,32 +1,56 @@
 #!/usr/bin/env node
-// Hourly discovery: find skills on skills.sh that the catalogue does not have yet
-// and put them in the queue as drafts. Nothing here publishes anything: a row lands
-// as `pending`, thin on purpose, and a person finishes it in the dashboard.
+// Hourly discovery that publishes on its own.
 //
-// Writes with the public anon key, because the queue table grants anon insert of
-// rows whose status is 'pending' and nothing else: no secret to keep, and the worst
-// a leaked key can do is add a draft a person still has to approve. Without the
-// environment it runs in dry-run mode and only prints what it would queue.
+// It reads the public skill directory, keeps candidates above an install floor, and for each one
+// takes what the skill's own repository states: the install command from the directory page, the
+// stars and licence from the GitHub API, and the name and description from the skill's SKILL.md.
+// Nothing is written that a source did not state. No opinions, no blind-test result, no invented
+// category text, no number without the page it came from and the date it was read.
+//
+// Publishing needs the authenticated role, because the public key may only insert drafts. The job
+// signs in with SUPABASE_ADMIN_EMAIL and SUPABASE_ADMIN_PASSWORD from the runner's secrets. With no
+// credentials it stays in dry-run and writes a preview, so a missing secret fails quietly instead of
+// half-publishing.
 import { writeFile } from 'node:fs/promises';
 
 const url = process.env.SUPABASE_URL;
-const key = process.env.SUPABASE_ANON_KEY;
-const dryRun = process.argv.includes('--dry-run') || !url || !key;
-// One place to tune the queue: the catalogue is curated, so the job only offers
-// skills people actually install, and it offers them at a rate a person can review.
+const anonKey = process.env.SUPABASE_ANON_KEY;
+const adminEmail = process.env.SUPABASE_ADMIN_EMAIL;
+const adminPassword = process.env.SUPABASE_ADMIN_PASSWORD;
+const githubToken = process.env.GITHUB_TOKEN;
+const dryRun = process.argv.includes('--dry-run') || !url || !adminEmail || !adminPassword;
+
+// The catalogue is curated by hand and filled by the job, so the job only takes skills people
+// actually install. A random 300-skill sample of the ~20,000 on the directory had 7% above the
+// floor, so roughly 1,400 qualify; three an hour clears that in about three weeks.
 const MIN_INSTALLS = Number(process.env.DISCOVER_MIN_INSTALLS ?? 50_000);
-// Rate, with the arithmetic in the open: a random 300-skill sample of the 20,000 on
-// the directory had 7% above the floor, so roughly 1,400 qualify. Three weeks is 504
-// hours, and 1,400 / 504 is about 2.8 an hour. Three an hour clears the backlog in
-// about three weeks and leaves room for whatever is published meanwhile.
 const LIMIT = Number(process.env.DISCOVER_LIMIT ?? 3);
 
 const SITEMAPS = ['https://www.skills.sh/sitemap-skills-1.xml', 'https://www.skills.sh/sitemap-skills-2.xml'];
 
-async function text(target) {
-    const res = await fetch(target, { headers: { 'user-agent': 'skillatlas-discovery' } });
+// Category is a keyword decision over the skill's own description, with the fallback stated on the
+// entry. It is the one field the job judges rather than reads.
+const CATEGORY_HINTS = [
+    ['design', /design|visual|typography|palette|layout|css|animation|motion/i],
+    ['frontend', /react|next\.js|frontend|component|tailwind/i],
+    ['data', /database|sql|postgres|query|schema|migration/i],
+    ['documents', /powerpoint|pptx|document|pdf|spreadsheet|slide/i],
+    ['automation', /browser|automation|scrape|crawl|workflow|cli/i],
+    ['video', /video|remotion|ffmpeg|clip/i],
+    ['planning', /plan|design doc|spec|brainstorm|requirements/i],
+    ['dev quality', /test|debug|refactor|architecture|review|security/i],
+];
+
+async function text(target, headers = {}) {
+    const res = await fetch(target, { headers: { 'user-agent': 'skillatlas-discovery', ...headers } });
     if (!res.ok) throw new Error(`${target}: ${res.status}`);
     return res.text();
+}
+
+async function json(target, headers = {}) {
+    const res = await fetch(target, { headers: { 'user-agent': 'skillatlas-discovery', accept: 'application/vnd.github+json', ...headers } });
+    if (!res.ok) throw new Error(`${target}: ${res.status}`);
+    return res.json();
 }
 
 /** 1.9M / 940.1k / 12,345 as the directory prints them. */
@@ -45,7 +69,6 @@ function skillUrls(xml) {
     for (const match of xml.matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)) {
         const loc = match[1];
         const parts = new URL(loc).pathname.split('/').filter(Boolean);
-        // /<owner>/<repo>/<skill>
         if (parts.length === 3) out.push({ url: loc, owner: parts[0], repo: parts[1], skill: parts[2] });
     }
     return out;
@@ -55,17 +78,28 @@ function today() {
     return new Date().toISOString().slice(0, 10);
 }
 
-async function existing() {
+async function signIn() {
+    const res = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: anonKey, 'content-type': 'application/json' },
+        body: JSON.stringify({ email: adminEmail, password: adminPassword }),
+    });
+    if (!res.ok) throw new Error(`sign-in refused: ${res.status} ${(await res.text()).slice(0, 160)}`);
+    const body = await res.json();
+    if (!body.access_token) throw new Error('sign-in returned no token');
+    return body.access_token;
+}
+
+async function existing(token) {
     if (dryRun) {
         const { readFile } = await import('node:fs/promises');
         const rows = JSON.parse(await readFile('content/skills.json', 'utf8'));
         return new Set(rows.map((r) => r.id));
     }
-    const res = await fetch(`${url}/rest/v1/skills?select=id,source_key`, {
-        headers: { apikey: key, authorization: `Bearer ${key}` },
+    const rows = await json(`${url}/rest/v1/skills?select=id,source_key`, {
+        apikey: anonKey,
+        authorization: `Bearer ${token}`,
     });
-    if (!res.ok) throw new Error(`reading skills: ${res.status} ${await res.text()}`);
-    const rows = await res.json();
     const known = new Set();
     for (const r of rows) {
         known.add(r.id);
@@ -82,15 +116,71 @@ async function pageData(candidate) {
         .replace(/&amp;/g, '&')
         .replace(/\s+/g, ' ');
     const install = plain.match(/npx skills add (\S+)(?: --skill (\S+))?/);
-    const installs = plain.match(/([\d.,]+\s*[kKmM]?)\s*(?:installs|Installs)/) ?? plain.match(/\b([\d.,]+\s*[kKmM])\b/);
+    // The page prints the count as a labelled stat block. Anything looser picks up the weekly
+    // sparkline or a site-wide figure, and a wrong install number is worse than a missing one.
+    const statBlock = html.match(/<span>\s*Installs\s*<\/span><\/div><div[^>]*>([\d.,]+\s*[kKmM]?)</);
+    const installs = statBlock ? parseInstalls(statBlock[1]) : null;
     return {
         install: install ? `npx skills add ${install[1]}${install[2] ? ` --skill ${install[2]}` : ''}` : null,
         repo: install ? install[1].replace(/\.git$/, '') : null,
-        installs: installs ? parseInstalls(installs[1]) : null,
+        installs,
     };
 }
 
-const known = await existing();
+/** The skill's own SKILL.md, wherever the repository keeps it. */
+async function skillFile(candidate, repoUrl) {
+    const repoPath = new URL(repoUrl).pathname.replace(/^\//, '').replace(/\.git$/, '');
+    const candidates = [`${candidate.skill}/SKILL.md`, 'SKILL.md', `skills/${candidate.skill}/SKILL.md`];
+    for (const branch of ['main', 'master']) {
+        for (const path of candidates) {
+            try {
+                return await text(`https://raw.githubusercontent.com/${repoPath}/${branch}/${path}`);
+            } catch {
+                /* try the next path */
+            }
+        }
+    }
+    return null;
+}
+
+function frontmatter(md) {
+    const match = md.match(/^---\s*\n([\s\S]*?)\n---/);
+    if (!match) return {};
+    const out = {};
+    for (const line of match[1].split('\n')) {
+        const kv = line.match(/^([a-zA-Z_-]+):\s*(.*)$/);
+        if (!kv) continue;
+        out[kv[1].toLowerCase()] = kv[2].replace(/^["']|["']$/g, '').trim();
+    }
+    return out;
+}
+
+/** The description as the skill states it, plus a "use when" line only if the file has one. */
+function fromSkillFile(md, fallbackName) {
+    if (!md) return { name: fallbackName, description: null, useWhen: null };
+    const fm = frontmatter(md);
+    const body = md.replace(/^---[\s\S]*?---/, '');
+    const heading = body.match(/^#\s+(.+)$/m);
+    const firstParagraph = body
+        .split('\n')
+        .map((l) => l.trim())
+        .find((l) => l && !l.startsWith('#') && !l.startsWith('```'));
+    const useLine = body.match(/^.*\buse (?:this|it) when\b.*$/im);
+    return {
+        name: fm.name || heading?.[1]?.trim() || fallbackName,
+        description: fm.description || firstParagraph || null,
+        useWhen: useLine ? useLine[0].replace(/^[-*\s]+/, '').trim() : null,
+    };
+}
+
+function categoryOf(description) {
+    if (!description) return 'discovery';
+    for (const [name, pattern] of CATEGORY_HINTS) if (pattern.test(description)) return name;
+    return 'discovery';
+}
+
+const token = dryRun ? null : await signIn();
+const known = await existing(token);
 const candidates = [];
 for (const sitemap of SITEMAPS) {
     const xml = await text(sitemap);
@@ -103,10 +193,11 @@ for (const sitemap of SITEMAPS) {
 
 console.log(
     `discovery: ${candidates.length} skills on the directory that the catalogue does not have; ` +
-        `queueing up to ${LIMIT} of those with at least ${MIN_INSTALLS.toLocaleString('en-US')} installs`,
+        `taking up to ${LIMIT} with at least ${MIN_INSTALLS.toLocaleString('en-US')} installs`,
 );
 
-const queued = [];
+const ghHeaders = githubToken ? { authorization: `Bearer ${githubToken}` } : {};
+const rows = [];
 for (const candidate of candidates) {
     let data;
     try {
@@ -115,71 +206,101 @@ for (const candidate of candidates) {
         console.warn(`skip ${candidate.url}: ${err.message}`);
         continue;
     }
-    if (!data.install || !data.repo) {
-        console.warn(`skip ${candidate.url}: no install command on the page`);
+    if (!data.install || !data.repo) continue;
+    if (data.installs === null || data.installs < MIN_INSTALLS) continue;
+
+    let repo = null;
+    try {
+        const repoPath = new URL(data.repo).pathname.replace(/^\//, '');
+        repo = await json(`https://api.github.com/repos/${repoPath}`, ghHeaders);
+    } catch (err) {
+        console.warn(`skip ${candidate.skill}: repository not readable (${err.message})`);
         continue;
     }
-    if (data.installs === null || data.installs < MIN_INSTALLS) {
+    if (repo.archived) {
+        console.log(`skip ${candidate.skill}: repository is archived`);
         continue;
     }
-    const row = {
+
+    const md = await skillFile(candidate, data.repo);
+    const own = fromSkillFile(md, candidate.skill);
+    if (!own.description) {
+        console.log(`skip ${candidate.skill}: no description in the skill file`);
+        continue;
+    }
+
+    const licence = repo.license
+        ? {
+              spdx: repo.license.spdx_id ?? null,
+              scope: `repository ${repo.full_name}`,
+              source: `https://api.github.com/repos/${repo.full_name}/license`,
+              checked_on: today(),
+              note: repo.license.spdx_id ? undefined : 'GitHub reports a licence file it cannot name.',
+          }
+        : {
+              spdx: null,
+              scope: `repository ${repo.full_name}`,
+              source: `https://api.github.com/repos/${repo.full_name}`,
+              checked_on: today(),
+              note: 'No licence file in the repository, which means all rights reserved.',
+          };
+
+    rows.push({
         id: candidate.skill,
-        name: candidate.skill,
+        name: own.name,
         author: candidate.owner,
-        category: 'discovery',
-        one_liner: '',
-        what_it_is: '',
-        use_when: '',
+        category: categoryOf(own.description),
+        one_liner: own.description.length > 160 ? `${own.description.slice(0, 157).trimEnd()}...` : own.description,
+        what_it_is: own.description,
+        use_when: own.useWhen ?? "The skill's own description does not say when to use it.",
         install: data.install,
-        status: 'pending',
+        status: 'published',
         links: { repo: data.repo, skill_page: candidate.url },
-        // A row with no readable count stays short of the publish guard until a person fills it.
-        popularity: data.installs === null ? { source: candidate.url, checked_on: today() } : { installs: data.installs, source: candidate.url, checked_on: today() },
-        trend: { direction: 'steady' },
-        license: null,
-        media: null,
+        popularity: {
+            installs: data.installs,
+            repo_stars: typeof repo.stargazers_count === 'number' ? repo.stargazers_count : undefined,
+            source: `${candidate.url} and the GitHub API`,
+            checked_on: today(),
+        },
+        quality: null,
+        trend: { direction: 'steady', note: 'First reading; no earlier count to compare with.' },
+        license: licence,
         opinions: [],
+        media: null,
         source_key: candidate.sourceKey,
-        provenance: `found by the hourly job on ${today()}`,
-    };
-    queued.push(row);
-    if (queued.length >= LIMIT) break;
+        provenance: `drafted by the hourly discovery job on ${today()} from the skill's own SKILL.md and the GitHub API; last checked ${today()}`,
+    });
+    if (rows.length >= LIMIT) break;
 }
 
-if (queued.length === 0) {
-    console.log('discovery: nothing new to queue');
+if (rows.length === 0) {
+    console.log('discovery: nothing new to publish');
     process.exit(0);
 }
 
 if (dryRun) {
-    await writeFile('/tmp/discovery-preview.json', `${JSON.stringify(queued, null, 2)}\n`);
-    console.log(`discovery: dry run, would queue ${queued.length}: ${queued.map((r) => r.id).join(', ')}`);
+    await writeFile('/tmp/discovery-preview.json', `${JSON.stringify(rows, null, 2)}\n`);
+    console.log(`discovery: dry run (no admin credentials), would publish ${rows.length}: ${rows.map((r) => r.id).join(', ')}`);
     process.exit(0);
 }
 
-// One row at a time: the anon role cannot see drafts it did not write, so it cannot
-// pre-check for duplicates either. A 409 means someone already queued that skill.
-let queuedCount = 0;
-for (const row of queued) {
+let published = 0;
+for (const row of rows) {
     const res = await fetch(`${url}/rest/v1/skills`, {
         method: 'POST',
         headers: {
-            apikey: key,
-            authorization: `Bearer ${key}`,
+            apikey: anonKey,
+            authorization: `Bearer ${token}`,
             'content-type': 'application/json',
-            // return=minimal on purpose: the anon role may insert drafts but may not
-            // read them back, so asking for the row would be refused by the select policy.
-            prefer: 'return=minimal',
+            prefer: 'return=minimal,resolution=merge-duplicates',
         },
         body: JSON.stringify([row]),
     });
-    if (res.status === 409) {
-        console.log(`  already queued: ${row.id}`);
+    if (!res.ok) {
+        console.warn(`  failed ${row.id}: ${res.status} ${(await res.text()).slice(0, 200)}`);
         continue;
     }
-    if (!res.ok) throw new Error(`queueing ${row.id}: ${res.status} ${await res.text()}`);
-    queuedCount += 1;
-    console.log(`  queued: ${row.id} (${row.popularity.installs?.toLocaleString('en-US') ?? 'no count'} installs)`);
+    published += 1;
+    console.log(`  published: ${row.id} (${row.popularity.installs.toLocaleString('en-US')} installs, ${row.license?.spdx ?? 'no licence file'})`);
 }
-console.log(`discovery: queued ${queuedCount} of ${queued.length} candidates for review`);
-
+console.log(`discovery: published ${published} of ${rows.length}; the next build puts them on the site`);
