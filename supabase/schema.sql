@@ -81,7 +81,7 @@ create trigger comparisons_touch before update on comparisons
 for each row execute function touch_updated_at();
 
 -- Audit every change to a published entry.
-create or replace function log_change() returns trigger language plpgsql as $$
+create or replace function log_change() returns trigger language plpgsql security definer set search_path = public as $$
 begin
   insert into audit_log (table_name, row_id, action, actor, diff)
   values (
