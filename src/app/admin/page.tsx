@@ -342,6 +342,7 @@ export default function AdminPage() {
         }
         const ext = (file.name.split('.').pop() || 'png').toLowerCase();
         const key = `gallery/${buildDraft.skill_id || 'build'}-${Date.now()}.${ext}`;
+        const bytes = await file.arrayBuffer();
         let res: Response;
         try {
             res = await fetch(`${base}/storage/v1/object/${key}`, {
@@ -350,7 +351,7 @@ export default function AdminPage() {
                     authorization: `Bearer ${token}`,
                     'content-type': file.type || 'image/png',
                 },
-                body: file,
+                body: bytes,
             });
         } catch (err) {
             setError(`Upload failed before the request left: ${(err as Error).message}`);
