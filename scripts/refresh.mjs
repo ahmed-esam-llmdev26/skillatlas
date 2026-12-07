@@ -139,10 +139,28 @@ for (const row of rows) {
     console.log(`  ${row.id}: ${notes.filter((n) => !n.includes('kept')).join('; ') || 'no change in figures'}${notes.some((n) => n.includes('kept')) ? ` [${notes.filter((n) => n.includes('kept')).join('; ')}]` : ''}`);
     if (!moved || dryRun) continue;
 
+    // Write only the keys this run actually changed, merged into the row as it is right now. A field
+    // the run did not measure (installs_weekly, weekly_change_pct, anything an editor set since the
+    // list was read) is carried over from the fresh row and never replaced by an older copy.
+    const changedKeys = (a, b) => Object.keys(b ?? {}).filter((k) => JSON.stringify(a?.[k]) !== JSON.stringify(b[k]));
+    const popDelta = Object.fromEntries(changedKeys(row.popularity, next.popularity).map((k) => [k, next.popularity[k]]));
+    const licDelta = Object.fromEntries(changedKeys(row.license, next.license).map((k) => [k, next.license[k]]));
+    const headersAuth = { apikey: anonKey, authorization: `Bearer ${token}`, 'content-type': 'application/json', prefer: 'return=minimal' };
+    const freshRes = await fetch(`${url}/rest/v1/skills?select=popularity,license&id=eq.${encodeURIComponent(row.id)}`, { headers: headersAuth });
+    const fresh = freshRes.ok ? (await freshRes.json())[0] : null;
+    if (!fresh) {
+        console.warn(`    could not re-read ${row.id} before writing, left alone`);
+        failed += 1;
+        continue;
+    }
+    const patch = {};
+    if (Object.keys(popDelta).length) patch.popularity = { ...(fresh.popularity ?? {}), ...popDelta };
+    if (Object.keys(licDelta).length) patch.license = { ...(fresh.license ?? {}), ...licDelta };
+    if (!Object.keys(patch).length) continue;
     const res = await fetch(`${url}/rest/v1/skills?id=eq.${encodeURIComponent(row.id)}`, {
         method: 'PATCH',
-        headers: { apikey: anonKey, authorization: `Bearer ${token}`, 'content-type': 'application/json', prefer: 'return=minimal' },
-        body: JSON.stringify({ popularity: next.popularity, license: next.license }),
+        headers: headersAuth,
+        body: JSON.stringify(patch),
     });
     if (!res.ok) {
         console.warn(`    write failed: ${res.status} ${(await res.text()).slice(0, 160)}`);
