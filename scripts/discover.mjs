@@ -129,19 +129,25 @@ async function pageData(candidate) {
 }
 
 /** The skill's own SKILL.md, wherever the repository keeps it. */
-async function skillFile(candidate, repoUrl) {
-    const repoPath = new URL(repoUrl).pathname.replace(/^\//, '').replace(/\.git$/, '');
-    const candidates = [`${candidate.skill}/SKILL.md`, 'SKILL.md', `skills/${candidate.skill}/SKILL.md`];
-    for (const branch of ['main', 'master']) {
-        for (const path of candidates) {
-            try {
-                return await text(`https://raw.githubusercontent.com/${repoPath}/${branch}/${path}`);
-            } catch {
-                /* try the next path */
-            }
+async function skillFile(candidate, repo, headers) {
+    const paths = [];
+    try {
+        const tree = await json(`https://api.github.com/repos/${repo.full_name}/git/trees/${repo.default_branch}?recursive=1`, headers);
+        for (const node of tree.tree ?? []) {
+            if (node.type === 'blob' && /(^|\/)SKILL\.md$/i.test(node.path)) paths.push(node.path);
         }
+    } catch (err) {
+        console.warn(`  cannot list ${repo.full_name}: ${err.message}`);
+        return null;
     }
-    return null;
+    // The skill's own file first, then a repository that ships exactly one.
+    const own = paths.find((path) => path.split('/').includes(candidate.skill)) ?? (paths.length === 1 ? paths[0] : null);
+    if (!own) return null;
+    try {
+        return await text(`https://raw.githubusercontent.com/${repo.full_name}/${repo.default_branch}/${own}`);
+    } catch {
+        return null;
+    }
 }
 
 function frontmatter(md) {
@@ -223,7 +229,7 @@ for (const candidate of candidates) {
         continue;
     }
 
-    const md = await skillFile(candidate, data.repo);
+    const md = await skillFile(candidate, repo, ghHeaders);
     const own = fromSkillFile(md, candidate.skill);
     if (!own.description) {
         console.log(`skip ${candidate.skill}: no description in the skill file`);
