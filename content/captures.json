@@ -4,14 +4,29 @@
     "alt": "skills.sh page for design-mobile-apps with the install command and install count",
     "credit": "Screenshot of https://www.skills.sh/designed-by-ai/skills/design-mobile-apps, captured 2026-12-07"
   },
+  "grilling": {
+    "screenshot": "/shots/grilling.png",
+    "alt": "skills.sh page for grilling with the install command and install count",
+    "credit": "Screenshot of https://www.skills.sh/mattpocock/skills/grilling, captured 2026-12-07"
+  },
   "hyperframes-cli": {
     "screenshot": "/shots/hyperframes-cli.png",
     "alt": "skills.sh page for hyperframes-cli with the install command and summary",
     "credit": "Screenshot of https://www.skills.sh/heygen-com/hyperframes/hyperframes-cli, captured 2026-12-07"
   },
+  "hyperframes-registry": {
+    "screenshot": "/shots/hyperframes-registry.png",
+    "alt": "skills.sh page for hyperframes-registry with the install command and summary",
+    "credit": "Screenshot of https://www.skills.sh/heygen-com/hyperframes/hyperframes-registry, captured 2026-12-07"
+  },
   "media-use": {
     "screenshot": "/shots/media-use.png",
     "alt": "skills.sh page for media-use with the install command and install count",
     "credit": "Screenshot of https://www.skills.sh/heygen-com/hyperframes/media-use, captured 2026-12-07"
+  },
+  "reddit-automation": {
+    "screenshot": "/shots/reddit-automation.png",
+    "alt": "skills.sh page for reddit-automation with the install command and install count",
+    "credit": "Screenshot of https://www.skills.sh/flowkit-labs/skills/reddit-automation, captured 2026-12-07"
   }
 }
