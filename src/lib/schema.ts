@@ -53,14 +53,14 @@ export const skillSchema = z.object({
         registry: z.string().url().optional(),
     }),
     popularity: popularitySchema,
-    quality: z.record(z.union([z.string(), z.number()])).optional(),
+    quality: z.record(z.union([z.string(), z.number()])).nullish(),
     trend: z.object({
         direction: z.enum(['up', 'steady', 'flat', 'down']),
         note: z.string().optional(),
     }),
-    license: licenseSchema.nullable().optional(),
-    opinions: z.array(opinionSchema).default([]),
-    media: mediaSchema.optional(),
+    license: licenseSchema.nullish(),
+    opinions: z.array(opinionSchema).nullish().transform((v) => v ?? []),
+    media: mediaSchema.nullish(),
 });
 
 export const pairSchema = z.object({
