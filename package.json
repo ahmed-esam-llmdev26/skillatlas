@@ -10,7 +10,8 @@
     "test": "vitest run",
     "validate": "tsx scripts/validate.ts",
     "ingest": "node scripts/ingest.mjs",
-    "sync": "node scripts/sync-from-supabase.mjs"
+    "sync": "node scripts/sync-from-supabase.mjs",
+    "filter": "tsx scripts/filter-invalid.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

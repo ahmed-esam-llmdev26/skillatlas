@@ -2,56 +2,67 @@
   {
     "id": "discovery",
     "label": "Discovery",
-    "description": "Skills that help the agent find other skills or capabilities before it builds something that already exists."
+    "description": "Skills that help the agent find other skills or capabilities before it builds something that already exists.",
+    "sort_order": 0
   },
   {
     "id": "meta",
     "label": "Meta",
-    "description": "Skills for writing, packaging and maintaining skills themselves."
+    "description": "Skills for writing, packaging and maintaining skills themselves.",
+    "sort_order": 1
   },
   {
     "id": "planning",
     "label": "Planning",
-    "description": "Skills that turn a fuzzy idea into a decided plan."
+    "description": "Skills that turn a fuzzy idea into a decided plan.",
+    "sort_order": 2
   },
   {
     "id": "dev-quality",
     "label": "Dev Quality",
-    "description": "Reviewing, debugging and hardening code."
+    "description": "Reviewing, debugging and hardening code.",
+    "sort_order": 3
   },
   {
     "id": "design",
     "label": "Design",
-    "description": "Visual and interaction design decisions."
+    "description": "Visual and interaction design decisions.",
+    "sort_order": 4
   },
   {
     "id": "frontend",
     "label": "Frontend",
-    "description": "Framework-level implementation guidance."
+    "description": "Framework-level implementation guidance.",
+    "sort_order": 5
   },
   {
     "id": "data",
     "label": "Data",
-    "description": "Database and data-modelling practice."
+    "description": "Database and data-modelling practice.",
+    "sort_order": 6
   },
   {
     "id": "documents",
     "label": "Documents",
-    "description": "Producing and editing office-format files."
+    "description": "Producing and editing office-format files.",
+    "sort_order": 7
   },
   {
     "id": "automation",
     "label": "Automation",
-    "description": "Driving a browser or a tool end to end."
+    "description": "Driving a browser or a tool end to end.",
+    "sort_order": 8
   },
   {
     "id": "video",
     "label": "Video",
-    "description": "Programmatic video and motion."
+    "description": "Programmatic video and motion.",
+    "sort_order": 9
   },
   {
     "id": "cost",
     "label": "Cost",
-    "description": "Cutting token and model cost without losing the task."
+    "description": "Cutting token and model cost without losing the task.",
+    "sort_order": 10
   }
 ]
