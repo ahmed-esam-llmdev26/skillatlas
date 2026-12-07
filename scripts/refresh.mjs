@@ -72,6 +72,7 @@ console.log(`refresh: ${rows.length} published entries${dryRun ? ' (dry run, not
 
 let changed = 0;
 let failed = 0;
+let unknown = 0;
 for (const row of rows) {
     const pop = { ...(row.popularity ?? {}) };
     const lic = row.license ?? null;
@@ -121,8 +122,8 @@ for (const row of rows) {
         pop.checked_on = today();
         if (!installsRead && typeof pop.repo_stars === 'number') pop.source = `${pop.source ?? ''}`;
     } catch (err) {
-        notes.push(`repository: ${err.message}, stars and licence kept`);
-        failed += 1;
+        notes.push(`stars and licence: unknown this run (${err.message}), stored values and their dates kept`);
+        unknown += 1;
     }
 
     // The read date moves only when the install count or the repository was actually re-read.
@@ -143,4 +144,4 @@ for (const row of rows) {
     }
     changed += 1;
 }
-console.log(`refresh: wrote ${changed} rows, ${failed} reads failed; status and written text untouched`);
+console.log(`refresh: wrote ${changed} rows, ${failed} failed, ${unknown} with stars/licence unknown this run; status and written text untouched`);
