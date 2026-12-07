@@ -96,7 +96,9 @@ async function existing(token) {
         const rows = JSON.parse(await readFile('content/skills.json', 'utf8'));
         return new Set(rows.map((r) => r.id));
     }
-    const res = await fetch(`${url}/rest/v1/skills?select=id,source_key`, {
+    // Published rows are what the catalogue already has. A pending row is a candidate the job
+    // started and did not finish, so it comes round again and is finished on the next run.
+    const res = await fetch(`${url}/rest/v1/skills?select=id,source_key&status=eq.published`, {
         headers: { apikey: anonKey, authorization: `Bearer ${token}`, accept: 'application/json' },
     });
     if (!res.ok) throw new Error(`reading skills: ${res.status} ${(await res.text()).slice(0, 160)}`);
