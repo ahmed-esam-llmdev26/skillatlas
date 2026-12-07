@@ -1,7 +1,6 @@
-import { Suspense } from 'react';
 import { categories, skills } from '@/lib/data';
 import { PageHeader } from '@/components/PageHeader';
-import { SkillsExplorer } from '@/components/SkillsExplorer';
+import { CatalogueSearch } from '@/components/CatalogueSearch';
 
 export const metadata = { title: 'Skills — SkillAtlas' };
 
@@ -10,12 +9,10 @@ export default function SkillsPage() {
         <>
             <PageHeader
                 title="All skills"
-                intro="Filter by category, search what a skill does, and sort by importance, installs or weekly change. Every card opens the full entry."
+                intro="Search the whole catalogue by name, author, category or what a skill does. Filter by category, licence and reach, then open any entry for its sources and read dates."
                 meta={`${skills.length} entries`}
             />
-            <Suspense fallback={<p className="text-[13px] text-ink-2">Loading skills…</p>}>
-                <SkillsExplorer skills={skills} categories={categories.map((c) => ({ id: c.id, label: c.label }))} />
-            </Suspense>
+            <CatalogueSearch categories={categories.map((c) => ({ id: c.id, label: c.label }))} />
         </>
     );
 }
