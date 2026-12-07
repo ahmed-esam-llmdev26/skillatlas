@@ -96,10 +96,11 @@ async function existing(token) {
         const rows = JSON.parse(await readFile('content/skills.json', 'utf8'));
         return new Set(rows.map((r) => r.id));
     }
-    const rows = await json(`${url}/rest/v1/skills?select=id,source_key`, {
-        apikey: anonKey,
-        authorization: `Bearer ${token}`,
+    const res = await fetch(`${url}/rest/v1/skills?select=id,source_key`, {
+        headers: { apikey: anonKey, authorization: `Bearer ${token}`, accept: 'application/json' },
     });
+    if (!res.ok) throw new Error(`reading skills: ${res.status} ${(await res.text()).slice(0, 160)}`);
+    const rows = await res.json();
     const known = new Set();
     for (const r of rows) {
         known.add(r.id);
