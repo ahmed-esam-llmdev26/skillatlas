@@ -43,6 +43,33 @@ type Row = {
     opinions: Opinion[];
 };
 
+type Build = {
+    id: string;
+    skill_id: string;
+    title: string;
+    builder: string;
+    url: string | null;
+    screenshot: string | null;
+    kind: 'author-demo' | 'independent';
+    permission: 'granted' | 'pending' | 'denied';
+    note: string | null;
+    status: Status;
+    created_at?: string;
+};
+
+const blankBuild: Build = {
+    id: '',
+    skill_id: '',
+    title: '',
+    builder: '',
+    url: '',
+    screenshot: '',
+    kind: 'independent',
+    permission: 'pending',
+    note: '',
+    status: 'pending',
+};
+
 function today() {
     return new Date().toISOString().slice(0, 10);
 }
@@ -202,6 +229,8 @@ export default function AdminPage() {
     const [note, setNote] = useState<string | null>(null);
     const [comparisons, setComparisons] = useState<Comparison[]>([]);
     const [compDraft, setCompDraft] = useState<Comparison | null>(null);
+    const [builds, setBuilds] = useState<Build[]>([]);
+    const [buildDraft, setBuildDraft] = useState<Build | null>(null);
 
     useEffect(() => {
         if (!supabase) return;
@@ -219,6 +248,8 @@ export default function AdminPage() {
         if (!supabase) return;
         const { data: comps } = await supabase.from('comparisons').select('*').order('group');
         if (comps) setComparisons(comps as Comparison[]);
+        const { data: blds } = await supabase.from('builds').select('*').order('created_at', { ascending: false });
+        if (blds) setBuilds(blds as Build[]);
         const { data, error: err } = await supabase.from('skills').select('*').order('name');
         if (err) setError(err.message);
         else
@@ -258,6 +289,63 @@ export default function AdminPage() {
                 }`,
             );
             setDraft(null);
+            await load();
+        }
+    }
+
+    async function saveBuild() {
+        if (!supabase || !buildDraft) return;
+        setError(null);
+        const title = buildDraft.title.trim();
+        const builder = buildDraft.builder.trim();
+        const skill = buildDraft.skill_id.trim();
+        if (!title || !builder || !skill) {
+            setError('A build needs a title, a builder and the skill it used.');
+            return;
+        }
+        if (!rows.some((r) => r.id === skill)) {
+            setError(`${skill} is not an entry in the catalogue. Pick the skill from the list.`);
+            return;
+        }
+        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        const id = buildDraft.id || `${skill}--${slug}`;
+        const payload = {
+            id,
+            skill_id: skill,
+            title,
+            builder,
+            url: buildDraft.url?.trim() || null,
+            screenshot: buildDraft.screenshot?.trim() || null,
+            kind: buildDraft.kind,
+            permission: buildDraft.permission,
+            note: buildDraft.note?.trim() || null,
+            status: buildDraft.status,
+        };
+        const { error: err } = await supabase.from('builds').upsert(payload, { onConflict: 'id' });
+        if (err) setError(err.message);
+        else {
+            setNote(`${title} saved as ${statusLabel[buildDraft.status]}. It appears in the gallery only when it is published and permission is granted.`);
+            setBuildDraft(null);
+            await load();
+        }
+    }
+
+    async function setBuildStatus(build: Build, status: Status) {
+        if (!supabase) return;
+        const { error: err } = await supabase.from('builds').update({ status }).eq('id', build.id);
+        if (err) setError(err.message);
+        else {
+            setNote(`${build.title} is now ${statusLabel[status]}.`);
+            await load();
+        }
+    }
+
+    async function removeBuild(build: Build) {
+        if (!supabase) return;
+        const { error: err } = await supabase.from('builds').delete().eq('id', build.id);
+        if (err) setError(err.message);
+        else {
+            setNote(`${build.title} removed from the gallery table.`);
             await load();
         }
     }
@@ -910,6 +998,158 @@ export default function AdminPage() {
                                 Save group
                             </button>
                             <button type="button" onClick={() => setCompDraft(null)} className="ui border border-line px-4 py-2 text-[13px]">
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
+            </section>
+
+            <section className="mt-12">
+                <div className="flex flex-wrap items-baseline justify-between gap-3">
+                    <h2 className="text-[22px]">Gallery</h2>
+                    <button
+                        type="button"
+                        onClick={() => setBuildDraft({ ...blankBuild })}
+                        className="ui border border-ink px-3 py-1.5 text-[13px] hover:bg-surface-2"
+                    >
+                        Add a build
+                    </button>
+                </div>
+                <p className="ui mt-1 text-[12px] text-ink-3">
+                    A build reaches /gallery/ only when its status is published and the builder gave permission. Hiding it sets
+                    the status to retired, which takes it off the site on the next build.
+                </p>
+
+                <table className="mt-4 w-full border-collapse text-left">
+                    <thead>
+                        <tr className="ui border-b border-ink text-[12px] text-ink-2">
+                            <th scope="col" className="py-2 pr-4 font-normal">Build</th>
+                            <th scope="col" className="py-2 pr-4 font-normal">Skill</th>
+                            <th scope="col" className="py-2 pr-4 font-normal">Builder</th>
+                            <th scope="col" className="py-2 pr-4 font-normal">Kind</th>
+                            <th scope="col" className="py-2 pr-4 font-normal">Permission</th>
+                            <th scope="col" className="py-2 pr-4 font-normal">Status</th>
+                            <th scope="col" className="py-2 font-normal">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {builds.length === 0 ? (
+                            <tr>
+                                <td colSpan={7} className="py-3 text-[13px] text-ink-2">
+                                    Nothing in the gallery table yet.
+                                </td>
+                            </tr>
+                        ) : null}
+                        {builds.map((b) => (
+                            <tr key={b.id} className="border-b border-line text-[13.5px]">
+                                <td className="py-2 pr-4">{b.title}</td>
+                                <td className="py-2 pr-4 text-ink-2">{b.skill_id}</td>
+                                <td className="py-2 pr-4 text-ink-2">{b.builder}</td>
+                                <td className="py-2 pr-4 text-ink-2">{b.kind === 'author-demo' ? "author's demo" : 'independent'}</td>
+                                <td className="py-2 pr-4 text-ink-2">{b.permission}</td>
+                                <td className="py-2 pr-4 text-ink-2">{statusLabel[b.status]}</td>
+                                <td className="py-2">
+                                    <span className="flex flex-wrap gap-3">
+                                        <button type="button" onClick={() => setBuildDraft({ ...b })} className="ui text-[12.5px] underline">
+                                            Edit
+                                        </button>
+                                        {b.status !== 'published' ? (
+                                            <button type="button" onClick={() => void setBuildStatus(b, 'published')} className="ui text-[12.5px] underline">
+                                                Publish
+                                            </button>
+                                        ) : (
+                                            <button type="button" onClick={() => void setBuildStatus(b, 'retired')} className="ui text-[12.5px] underline">
+                                                Hide
+                                            </button>
+                                        )}
+                                        <button type="button" onClick={() => void removeBuild(b)} className="ui text-[12.5px] text-danger underline">
+                                            Remove
+                                        </button>
+                                    </span>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+
+                {buildDraft ? (
+                    <div className="mt-6 max-w-[760px] border border-line p-4">
+                        <div className="grid gap-3">
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field label="Title" value={buildDraft.title} onChange={(v) => setBuildDraft({ ...buildDraft, title: v })} />
+                                <Field label="Builder" value={buildDraft.builder} onChange={(v) => setBuildDraft({ ...buildDraft, builder: v })} hint="the name that appears on the gallery card" />
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <label className="block">
+                                    <span className="ui text-[12px] text-ink-2">Skill used</span>
+                                    <select
+                                        value={buildDraft.skill_id}
+                                        onChange={(e) => setBuildDraft({ ...buildDraft, skill_id: e.target.value })}
+                                        className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                    >
+                                        <option value="">pick an entry</option>
+                                        {rows.map((r) => (
+                                            <option key={r.id} value={r.id}>
+                                                {r.id}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                <label className="block">
+                                    <span className="ui text-[12px] text-ink-2">Kind</span>
+                                    <select
+                                        value={buildDraft.kind}
+                                        onChange={(e) => setBuildDraft({ ...buildDraft, kind: e.target.value as Build['kind'] })}
+                                        className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                    >
+                                        <option value="author-demo">the skill author&apos;s own demo</option>
+                                        <option value="independent">someone else&apos;s build</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                <Field label="Link to the build" value={buildDraft.url ?? ''} onChange={(v) => setBuildDraft({ ...buildDraft, url: v })} />
+                                <Field
+                                    label="Screenshot URL"
+                                    value={buildDraft.screenshot ?? ''}
+                                    onChange={(v) => setBuildDraft({ ...buildDraft, screenshot: v })}
+                                    hint="leave blank and the card shows no screenshot"
+                                />
+                            </div>
+                            <Area label="Note" value={buildDraft.note ?? ''} onChange={(v) => setBuildDraft({ ...buildDraft, note: v })} hint="one line about what it does" />
+                            <div className="grid grid-cols-2 gap-3">
+                                <label className="block">
+                                    <span className="ui text-[12px] text-ink-2">Permission</span>
+                                    <select
+                                        value={buildDraft.permission}
+                                        onChange={(e) => setBuildDraft({ ...buildDraft, permission: e.target.value as Build['permission'] })}
+                                        className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                    >
+                                        <option value="pending">pending, not asked yet</option>
+                                        <option value="granted">granted</option>
+                                        <option value="denied">denied</option>
+                                    </select>
+                                </label>
+                                <label className="block">
+                                    <span className="ui text-[12px] text-ink-2">Status</span>
+                                    <select
+                                        value={buildDraft.status}
+                                        onChange={(e) => setBuildDraft({ ...buildDraft, status: e.target.value as Status })}
+                                        className="mt-1 w-full border border-line bg-transparent px-3 py-2 text-[14px]"
+                                    >
+                                        <option value="pending">draft, kept off the site</option>
+                                        <option value="published">published</option>
+                                        <option value="retired">retired, hidden</option>
+                                    </select>
+                                </label>
+                            </div>
+                        </div>
+                        <div className="mt-4 flex gap-3">
+                            <button type="button" onClick={() => void saveBuild()} className="ui border border-ink px-4 py-2 text-[13px] hover:bg-surface-2">
+                                Save build
+                            </button>
+                            <button type="button" onClick={() => setBuildDraft(null)} className="ui border border-line px-4 py-2 text-[13px]">
                                 Cancel
                             </button>
                         </div>
