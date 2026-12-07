@@ -330,6 +330,25 @@ export default function AdminPage() {
         }
     }
 
+    async function uploadShot(file?: File) {
+        if (!supabase || !buildDraft || !file) return;
+        setError(null);
+        const ext = (file.name.split('.').pop() || 'png').toLowerCase();
+        const key = `${buildDraft.skill_id || 'build'}-${Date.now()}.${ext}`;
+        const { error: err } = await supabase.storage.from('gallery').upload(key, file, {
+            cacheControl: '3600',
+            upsert: false,
+            contentType: file.type || 'image/png',
+        });
+        if (err) {
+            setError(`Upload failed: ${err.message}`);
+            return;
+        }
+        const { data } = supabase.storage.from('gallery').getPublicUrl(key);
+        setBuildDraft({ ...buildDraft, screenshot: data.publicUrl });
+        setNote(`Screenshot uploaded to ${key}. Save the build to keep it.`);
+    }
+
     async function setBuildStatus(build: Build, status: Status) {
         if (!supabase) return;
         const { error: err } = await supabase.from('builds').update({ status }).eq('id', build.id);
@@ -1114,9 +1133,22 @@ export default function AdminPage() {
                                     label="Screenshot URL"
                                     value={buildDraft.screenshot ?? ''}
                                     onChange={(v) => setBuildDraft({ ...buildDraft, screenshot: v })}
-                                    hint="leave blank and the card shows no screenshot"
+                                    hint="paste a URL, or upload a file below"
                                 />
                             </div>
+                            <label className="block">
+                                <span className="ui text-[12px] text-ink-2">Upload a screenshot</span>
+                                <input
+                                    type="file"
+                                    accept="image/png,image/jpeg,image/webp"
+                                    onChange={(e) => void uploadShot(e.target.files?.[0])}
+                                    className="ui mt-1 block w-full text-[12px] text-ink-2"
+                                />
+                                <span className="ui mt-1 block text-[11px] text-ink-3">
+                                    Goes to the public gallery bucket and fills the URL field above. Leave both blank and the card shows no
+                                    screenshot.
+                                </span>
+                            </label>
                             <Area label="Note" value={buildDraft.note ?? ''} onChange={(v) => setBuildDraft({ ...buildDraft, note: v })} hint="one line about what it does" />
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block">
