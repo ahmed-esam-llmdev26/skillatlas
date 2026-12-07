@@ -26,9 +26,15 @@ jobs:
       - run: npm ci
       - run: npm run validate
       - run: npm run test
+      - run: npm run sync
+        env:
+          SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56cHF0bnN3dmRvcHhnZG1keGRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDU1NTgsImV4cCI6MjExMjE4MTU1OH0.RMuNNYyEIDJzw4lnYOIFIO8EQUuL_VZ1oSgWnwvWehE
       - run: npm run build
         env:
           NEXT_PUBLIC_BASE_PATH: /skillatlas
+          NEXT_PUBLIC_SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56cHF0bnN3dmRvcHhnZG1keGRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDU1NTgsImV4cCI6MjExMjE4MTU1OH0.RMuNNYyEIDJzw4lnYOIFIO8EQUuL_VZ1oSgWnwvWehE
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
