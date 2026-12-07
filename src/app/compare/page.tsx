@@ -1,8 +1,13 @@
 import Link from 'next/link';
 import { comparisons, skillById } from '@/lib/data';
 import { PageHeader } from '@/components/PageHeader';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Compare — SkillAtlas' };
+export const metadata = pageMetadata({
+    title: 'Compare overlapping skills — SkillAtlas',
+    description: 'Skills grouped by the job they do, not by category. Each head-to-head says when this one wins and when the other does.',
+    path: '/compare/',
+});
 
 export default function CompareIndex() {
     return (

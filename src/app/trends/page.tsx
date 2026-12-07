@@ -4,8 +4,13 @@ import { rankByWeeklyInstalls, formatCount, weeklyChange } from '@/lib/rank';
 import { PageHeader } from '@/components/PageHeader';
 import { StatCard } from '@/components/StatCard';
 import { CategoryBars } from '@/components/charts';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Trends — SkillAtlas' };
+export const metadata = pageMetadata({
+    title: 'What is moving — SkillAtlas',
+    description: 'Weekly install volume per entry and the biggest gainers the registry reported, with the caveat that movement is a popularity signal, not a quality one.',
+    path: '/trends/',
+});
 
 export default function TrendsPage() {
     const gainers = meta.trending_now.top_weekly_gainers;

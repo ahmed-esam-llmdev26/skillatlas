@@ -1,8 +1,13 @@
 import { categories, skills } from '@/lib/data';
 import { PageHeader } from '@/components/PageHeader';
 import { CatalogueSearch } from '@/components/CatalogueSearch';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Skills — SkillAtlas' };
+export const metadata = pageMetadata({
+    title: 'All skills — SkillAtlas',
+    description: 'Search and filter the whole catalogue by name, author, category, licence or reach. Every entry carries its sources and read dates.',
+    path: '/skills/',
+});
 
 export default function SkillsPage() {
     return (

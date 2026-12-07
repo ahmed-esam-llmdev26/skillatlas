@@ -1,7 +1,12 @@
 import { meta, skills } from '@/lib/data';
 import { PageHeader } from '@/components/PageHeader';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Sources — SkillAtlas' };
+export const metadata = pageMetadata({
+    title: 'Sources — SkillAtlas',
+    description: 'Every number in the catalogue points back to one of these sources, with the date it was read. A missing signal is shown as a gap, never as a guess.',
+    path: '/sources/',
+});
 
 export default function SourcesPage() {
     const rows = skills.map((s) => ({

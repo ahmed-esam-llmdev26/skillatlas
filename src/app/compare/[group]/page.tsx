@@ -4,15 +4,28 @@ import { ArrowLeft } from 'lucide-react';
 import { comparisonByGroup, comparisons, skillById } from '@/lib/data';
 import { PageHeader } from '@/components/PageHeader';
 import { formatCount, importanceScore, weeklyChange } from '@/lib/rank';
+import { OG_CARD_SIZE, absoluteUrl, pageMetadata } from '@/lib/seo';
+import type { Metadata } from 'next';
 
 export function generateStaticParams() {
     return comparisons.map((c) => ({ group: c.group }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ group: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ group: string }> }): Promise<Metadata> {
     const { group: slug } = await params;
     const c = comparisonByGroup(slug);
-    return { title: c ? `Compare ${c.group.replace(/-/g, ' ')} — SkillAtlas` : 'Compare — SkillAtlas' };
+    if (!c) return { title: 'Compare — SkillAtlas' };
+    const names = c.members.map((m) => skillById(m)?.name ?? m);
+    return pageMetadata({
+        title: `Compare ${c.group.replace(/-/g, ' ')} — SkillAtlas`,
+        description: `${c.verdict} Head-to-head: ${names.join(', ')}.`,
+        path: `/compare/${c.group}/`,
+        image: {
+            url: absoluteUrl(`/og/compare-${c.group}.png`),
+            ...OG_CARD_SIZE,
+            alt: `SkillAtlas comparison: ${names.join(' vs ')}`,
+        },
+    });
 }
 
 export default async function CompareGroup({ params }: { params: Promise<{ group: string }> }) {

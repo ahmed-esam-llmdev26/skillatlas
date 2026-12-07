@@ -7,15 +7,30 @@ import { InstallBlock } from '@/components/InstallBlock';
 import { Signals } from '@/components/Signals';
 import { EmptyState } from '@/components/EmptyState';
 import { entryHealth } from '@/lib/health';
+import { formatCount } from '@/lib/rank';
+import { absoluteUrl, pageMetadata } from '@/lib/seo';
+import type { Metadata } from 'next';
 
 export function generateStaticParams() {
     return skills.map((s) => ({ id: s.id }));
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
     const { id } = await params;
     const skill = skillById(id);
-    return { title: skill ? `${skill.name} — SkillAtlas` : 'Skill — SkillAtlas' };
+    if (!skill) return { title: 'Skill not found — SkillAtlas' };
+    const cat = categoryById(skill.category);
+    const licence = skill.license?.spdx ? `${skill.license.spdx} licence` : 'no licence file in the repo';
+    const shot = skill.media?.screenshot;
+    return pageMetadata({
+        title: `${skill.name} by ${skill.author} — SkillAtlas`,
+        description: `${skill.one_liner} ${cat?.label ?? skill.category} · ${formatCount(skill.popularity.installs)} installs · ${licence}. Signals checked ${skill.popularity.checked_on}.`,
+        path: `/skills/${skill.id}/`,
+        image: shot
+            ? { url: absoluteUrl(shot), width: 1920, height: 993, alt: skill.media?.alt ?? `${skill.name} page on skills.sh` }
+            : undefined,
+        type: 'article',
+    });
 }
 
 export default async function SkillPage({ params }: { params: Promise<{ id: string }> }) {

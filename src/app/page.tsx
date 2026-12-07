@@ -5,6 +5,13 @@ import { PageHeader } from '@/components/PageHeader';
 import { StatCard } from '@/components/StatCard';
 import { BarList, CategoryBars } from '@/components/charts';
 import { EmptyState } from '@/components/EmptyState';
+import { SITE_DESCRIPTION, pageMetadata } from '@/lib/seo';
+
+export const metadata = pageMetadata({
+    title: 'SkillAtlas — agent skills, curated',
+    description: SITE_DESCRIPTION,
+    path: '/',
+});
 
 export default function CataloguePage() {
     const byImportance = rankByImportance(skills);

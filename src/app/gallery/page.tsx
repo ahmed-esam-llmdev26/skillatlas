@@ -1,8 +1,13 @@
 import Link from 'next/link';
 import { PageHeader } from '@/components/PageHeader';
 import { gallery } from '@/lib/gallery';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata = { title: 'Gallery — SkillAtlas' };
+export const metadata = pageMetadata({
+    title: 'What people built — SkillAtlas',
+    description: 'Real projects made with a skill from the catalogue, listed by their builders and only once they have given permission to show them.',
+    path: '/gallery/',
+});
 
 const KIND_LABEL: Record<string, string> = {
     'author-demo': "Built by the skill's author",
