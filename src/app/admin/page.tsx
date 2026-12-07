@@ -342,16 +342,20 @@ export default function AdminPage() {
         }
         const ext = (file.name.split('.').pop() || 'png').toLowerCase();
         const key = `gallery/${buildDraft.skill_id || 'build'}-${Date.now()}.${ext}`;
-        const res = await fetch(`${base}/storage/v1/object/${key}`, {
-            method: 'POST',
-            headers: {
-                authorization: `Bearer ${token}`,
-                'content-type': file.type || 'image/png',
-                'cache-control': '3600',
-                'x-upsert': 'false',
-            },
-            body: file,
-        });
+        let res: Response;
+        try {
+            res = await fetch(`${base}/storage/v1/object/${key}`, {
+                method: 'POST',
+                headers: {
+                    authorization: `Bearer ${token}`,
+                    'content-type': file.type || 'image/png',
+                },
+                body: file,
+            });
+        } catch (err) {
+            setError(`Upload failed before the request left: ${(err as Error).message}`);
+            return;
+        }
         if (!res.ok) {
             setError(`Upload failed: ${res.status} ${(await res.text()).slice(0, 140)}`);
             return;
