@@ -5,7 +5,7 @@
  * the published schema instead of letting one thin row break the whole build.
  * Dropped rows are named in the build log so they can be finished and published.
  */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { skillSchema } from '../src/lib/schema';
 
 const path = 'content/skills.json';
@@ -86,9 +86,12 @@ const api = (kept as {
     popularity_source: s.popularity?.source ?? null,
     trend: s.trend?.direction ?? null,
     licence: s.license ? (s.license.spdx ?? 'all rights reserved') : null,
-    url: `/skills/${s.id}/`,
+    // The site is served from a subpath, so the page URL has to carry it.
+    url: `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/skills/${s.id}/`,
 }));
 
+// A fresh checkout has no public/api directory, and the file itself is generated.
+mkdirSync('public/api', { recursive: true });
 writeFileSync(
     'public/api/skills.json',
     `${JSON.stringify({ generated_at: new Date().toISOString(), count: api.length, skills: api }, null, 2)}\n`,

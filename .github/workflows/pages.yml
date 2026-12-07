@@ -30,6 +30,8 @@ jobs:
           SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
           SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56cHF0bnN3dmRvcHhnZG1keGRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDU1NTgsImV4cCI6MjExMjE4MTU1OH0.RMuNNYyEIDJzw4lnYOIFIO8EQUuL_VZ1oSgWnwvWehE
       - run: npm run filter
+        env:
+          NEXT_PUBLIC_BASE_PATH: /skillatlas
       - run: npm run validate
       - run: npm run build
         env:
