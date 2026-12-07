@@ -1,5 +1,4 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 import { categories, comparisons, meta, skills, countByCategory } from '@/lib/data';
 import { rankByImportance, rankByWeeklyInstalls, formatCount, weeklyChange } from '@/lib/rank';
 import { PageHeader } from '@/components/PageHeader';
@@ -51,8 +50,8 @@ export default function CataloguePage() {
             <section className="mb-10">
                 <div className="mb-3 flex items-baseline justify-between">
                     <h2 className="text-[18px]">Most installs this week</h2>
-                    <Link href="/trends/" className="flex items-center gap-1 text-[13px] text-accent">
-                        All trends <ArrowRight size={14} aria-hidden />
+                    <Link href="/trends/" className="ui link text-[13px]">
+                        All trends
                     </Link>
                 </div>
                 <div className="card divide-y divide-line">
@@ -69,9 +68,12 @@ export default function CataloguePage() {
                                 </div>
                                 <span className="num shrink-0 text-right text-[13px]">
                                     <span className="text-ink">{formatCount(s.popularity.installs_weekly ?? 0)}</span>
-                                    <span className={`ml-2 text-[11px] ${change !== null && change < 0 ? 'text-danger' : 'text-accent'}`}>
-                                        {change === null ? 'wk' : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}
-                                    </span>
+                                    {change !== null ? (
+                                        <span className={`ml-2 text-[11px] ${change < 0 ? 'text-danger' : 'text-accent'}`}>
+                                            {change > 0 ? '+' : ''}
+                                            {change.toFixed(1)}%
+                                        </span>
+                                    ) : null}
                                 </span>
                             </Link>
                         );
@@ -82,8 +84,8 @@ export default function CataloguePage() {
             <section className="mb-10">
                 <div className="mb-3 flex items-baseline justify-between">
                     <h2 className="text-[18px]">Compare before you install</h2>
-                    <Link href="/compare/" className="flex items-center gap-1 text-[13px] text-accent">
-                        All comparisons <ArrowRight size={14} aria-hidden />
+                    <Link href="/compare/" className="ui link text-[13px]">
+                        All comparisons
                     </Link>
                 </div>
                 <div className="grid gap-3 md:grid-cols-2">

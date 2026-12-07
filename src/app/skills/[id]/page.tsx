@@ -177,7 +177,7 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
                                         width={1491}
                                         height={771}
                                         loading="lazy"
-                                        className="w-full rounded-xl border border-line"
+                                        className="block w-full border border-line"
                                     />
                                 </a>
                                 {skill.media.credit ? <figcaption className="mt-2 text-[11px] text-ink-3">{skill.media.credit}</figcaption> : null}

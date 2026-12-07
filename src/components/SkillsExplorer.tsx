@@ -56,7 +56,7 @@ export function SkillsExplorer({ skills, categories }: Props) {
                     value={q}
                     onChange={(e) => setParam('q', e.target.value)}
                     placeholder="Search name, author or what it does"
-                    className="w-full rounded-lg border border-line bg-surface-2 px-3 py-2.5 text-[14px] text-ink placeholder:text-ink-2 focus:border-accent focus:outline-none"
+                    className="w-full border border-line bg-surface-2 px-3 py-2.5 text-[14px] text-ink placeholder:text-ink-2 focus:border-accent focus:outline-none"
                 />
                 <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -85,7 +85,7 @@ export function SkillsExplorer({ skills, categories }: Props) {
                         <select
                             value={sort}
                             onChange={(e) => setParam('sort', e.target.value)}
-                            className="rounded-lg border border-line bg-surface-2 px-2 py-1.5 text-[12px] text-ink focus:border-accent focus:outline-none"
+                            className="border border-line bg-surface-2 px-2 py-1.5 text-[12px] text-ink focus:border-accent focus:outline-none"
                         >
                             {sorts.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
                         </select>

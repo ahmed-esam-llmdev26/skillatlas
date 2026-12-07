@@ -80,11 +80,11 @@ export default async function CompareGroup({ params }: { params: Promise<{ group
                             <Link href={`/skills/${p.b}/`} className="text-accent">{skillById(p.b)?.name ?? p.b}</Link>
                         </p>
                         <div className="mt-3 grid gap-3 md:grid-cols-2">
-                            <div className="rounded-lg bg-surface-2 p-3">
+                            <div className="bg-surface-2 p-3">
                                 <p className="text-[12px] uppercase tracking-wide text-ink-2">Use {skillById(p.a)?.name ?? p.a} when</p>
                                 <p className="mt-1 text-[13px] leading-6">{p.use_a_when}</p>
                             </div>
-                            <div className="rounded-lg bg-surface-2 p-3">
+                            <div className="bg-surface-2 p-3">
                                 <p className="text-[12px] uppercase tracking-wide text-ink-2">Use {skillById(p.b)?.name ?? p.b} when</p>
                                 <p className="mt-1 text-[13px] leading-6">{p.use_b_when}</p>
                             </div>

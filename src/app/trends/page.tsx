@@ -41,9 +41,12 @@ export default function TrendsPage() {
                                 </div>
                                 <span className="num shrink-0 text-right text-[13px]">
                                     <span className="text-ink">{formatCount(s.popularity.installs_weekly ?? 0)}</span>
-                                    <span className={`ml-2 text-[11px] ${change !== null && change < 0 ? 'text-danger' : 'text-accent'}`}>
-                                        {change === null ? 'this week' : `${change > 0 ? '+' : ''}${change.toFixed(1)}%`}
-                                    </span>
+                                    {change !== null ? (
+                                        <span className={`ml-2 text-[11px] ${change < 0 ? 'text-danger' : 'text-accent'}`}>
+                                            {change > 0 ? '+' : ''}
+                                            {change.toFixed(1)}%
+                                        </span>
+                                    ) : null}
                                 </span>
                             </Link>
                         );

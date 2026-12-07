@@ -15,6 +15,10 @@ Built because the skills ecosystem grew past the point where install counts tell
 
 `importanceScore` in `src/lib/rank.ts` is a 0-100 number from log installs, log repo stars and the number of quality checks recorded. Weekly movement is a separate axis, shown as installs this week and a percentage when the registry reported one. Popularity is never presented as a quality claim.
 
+## Built with the skills it catalogues
+
+The site itself was designed with four of the skills in the catalogue: `frontend-design` (anthropics) for the visual direction, `ui-ux-pro-max` (nextlevelbuilder) for the palette, type and UX checks, `web-design-guidelines` (vercel-labs) for the interface audit, and `animation-vocabulary` (emilkowalski) for naming the motion. The first version was the generic dark-card look; running the audit against it was the reason it was rebuilt as a printed field guide: paper ground, ink text, one signal colour, ruled rows instead of cards.
+
 ## Stack
 
 Next.js 15 (app router, static export), React 19, TypeScript strict, Tailwind, Zod, Vitest.
