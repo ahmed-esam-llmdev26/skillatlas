@@ -6,6 +6,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { InstallBlock } from '@/components/InstallBlock';
 import { Signals } from '@/components/Signals';
 import { EmptyState } from '@/components/EmptyState';
+import { entryHealth } from '@/lib/health';
 
 export function generateStaticParams() {
     return skills.map((s) => ({ id: s.id }));
@@ -23,6 +24,7 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
     if (!skill) notFound();
     const cat = categoryById(skill.category);
     const compare = comparisonForSkill(skill.id);
+    const health = entryHealth(skill);
     const links = [
         { label: 'Repository', href: skill.links.repo },
         skill.links.skill_page ? { label: 'Skill page', href: skill.links.skill_page } : null,
@@ -36,6 +38,21 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
                 <ArrowLeft size={14} aria-hidden /> All skills
             </Link>
             <PageHeader title={skill.name} intro={skill.one_liner} meta={`${skill.author} · ${skill.category}`} />
+
+            {health.state !== 'ok' ? (
+                <div className={`mb-8 border-l-2 p-4 ${health.state === 'unmaintained' ? 'border-danger bg-surface-2' : 'border-line bg-surface-2'}`}>
+                    <p className={`ui text-[11.5px] uppercase tracking-[0.08em] ${health.state === 'unmaintained' ? 'text-danger' : 'text-ink-2'}`}>
+                        {health.label}
+                    </p>
+                    <ul className="mt-2 space-y-1">
+                        {health.notes.map((note) => (
+                            <li key={note} className="text-[13px] leading-6 text-ink-2">
+                                {note}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ) : null}
 
             <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
                 <div className="min-w-0 space-y-8">

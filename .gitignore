@@ -8,3 +8,5 @@ out/
 agent/
 .env.local
 public/api/skills.json
+content/health.json
+public/api/health.json

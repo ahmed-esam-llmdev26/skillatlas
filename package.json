@@ -12,7 +12,8 @@
     "ingest": "node scripts/ingest.mjs",
     "sync": "node scripts/sync-from-supabase.mjs",
     "filter": "tsx scripts/filter-invalid.ts",
-    "discover": "node scripts/discover.mjs"
+    "discover": "node scripts/discover.mjs",
+    "health": "node scripts/health.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

@@ -32,6 +32,9 @@ jobs:
       - run: npm run filter
         env:
           NEXT_PUBLIC_BASE_PATH: /skillatlas
+      - run: npm run health
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - run: npm run validate
       - run: npm run build
         env:
