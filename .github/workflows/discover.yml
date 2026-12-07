@@ -16,7 +16,7 @@ on:
         default: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   discover:
@@ -36,3 +36,25 @@ jobs:
           DISCOVER_LIMIT: '3'
           DISCOVER_REFRESH: ${{ inputs.refresh }}
         run: node scripts/discover.mjs
+      - name: Photograph the candidates queued in this run
+        if: ${{ !inputs.refresh }}
+        run: |
+          if [ "$(node -p "require('./queued.json').length")" = "0" ]; then echo "nothing queued, no screenshots"; exit 0; fi
+          npm install --no-save playwright@1.49
+          npx playwright install --with-deps chromium
+          node scripts/capture-shots.mjs capture
+          git config user.name "skillatlas-bot"
+          git config user.email "skillatlas-bot@users.noreply.github.com"
+          git add public/shots
+          if git diff --cached --quiet; then echo "no new files"; else
+            git commit -m "Screenshots for the candidates queued in this run"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi
+      - name: Record the screenshot credit and alt text on the queued rows
+        if: ${{ !inputs.refresh }}
+        env:
+          SUPABASE_URL: https://nzpqtnswvdopxgdmdxdf.supabase.co
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im56cHF0bnN3dmRvcHhnZG1keGRmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY2MDU1NTgsImV4cCI6MjExMjE4MTU1OH0.RMuNNYyEIDJzw4lnYOIFIO8EQUuL_VZ1oSgWnwvWehE
+          SUPABASE_ADMIN_EMAIL: ${{ secrets.SUPABASE_ADMIN_EMAIL }}
+          SUPABASE_ADMIN_PASSWORD: ${{ secrets.SUPABASE_ADMIN_PASSWORD }}
+        run: node scripts/capture-shots.mjs record

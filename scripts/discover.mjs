@@ -381,6 +381,7 @@ const headers = {
 };
 
 let queued = 0;
+const queuedRows = [];
 for (const row of rows) {
     const res = refresh
         ? await fetch(`${url}/rest/v1/skills?id=eq.${encodeURIComponent(row.id)}`, {
@@ -398,6 +399,7 @@ for (const row of rows) {
         continue;
     }
     queued += 1;
+    if (!refresh) queuedRows.push({ id: row.id, name: row.name, url: row.links.skill_page });
     console.log(
         `  ${refresh ? 'refreshed' : 'queued'}: ${row.id} (${row.popularity.installs.toLocaleString('en-US')} installs, ${row.license?.spdx ?? 'no licence file'})`,
     );
@@ -407,3 +409,6 @@ console.log(
         ? `discovery: refreshed measured signals on ${queued} of ${rows.length} rows; nothing published`
         : `discovery: queued ${queued} of ${rows.length} as pending; nothing published, nothing written`,
 );
+
+// The rows queued in this run, for the screenshot step. Only these get a capture, never a bulk run.
+await writeFile(new URL('../queued.json', import.meta.url), JSON.stringify(queuedRows, null, 2));
