@@ -185,7 +185,9 @@ function fromSkillFile(md, fallbackName) {
 /** A grounded "use it when" line, built only from what the skill's own description states. */
 function useWhenFrom(description, ownLine) {
     if (ownLine) return ownLine;
-    const d = description.replace(/\s+/g, ' ').replace(/\.$/, '').trim();
+    let d = description.replace(/\s+/g, ' ').replace(/\.$/, '').trim();
+    // A description that opens with the skill's own name reads better without it.
+    d = d.replace(/^[\w .'\/+-]{1,60}\s+[-\u2013\u2014]\s+/, '');
     const verb = /^(design|get|make|build|create|generate|edit|write|run|review|analyse|analyze|check|convert|deploy|test|debug|scaffold|manage|find|search|turn|render|plan|refactor|improve|fix|install|set|add|extract|summari[sz]e|translate|format|automate|extend|wrap|query|audit|optimise|optimize)\b/i;
     if (verb.test(d)) return `Use when you need to ${d.charAt(0).toLowerCase()}${d.slice(1)}.`;
     return `Use when the work matches what the skill says it does: ${d}.`;
