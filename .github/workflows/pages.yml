@@ -4,9 +4,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # The database tells the site when content changed, so a rebuild does not wait for a timer.
+  # Measured on 2026-12-07: GitHub fired none of the ~20 scheduled rebuilds in two and a half
+  # hours, so the cron below is only a safety net.
+  repository_dispatch:
+    types: [skills-updated]
   schedule:
-    # Rebuild from the database every 15 minutes so a dashboard edit reaches the site
-    # without anyone pushing. GitHub can delay scheduled runs under load.
     - cron: '*/15 * * * *'
 
 permissions:
