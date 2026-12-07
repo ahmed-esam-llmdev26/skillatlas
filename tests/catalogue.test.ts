@@ -5,7 +5,9 @@ import { importanceScore, rankByImportance, weeklyChange, formatCount } from '..
 
 describe('catalogue content', () => {
     it('loads every entry through the schema', () => {
-        expect(skills.length).toBeGreaterThanOrEqual(21);
+        // Entries can sit in draft, so the floor guards against a sync that returns
+        // almost nothing rather than pinning the exact live count.
+        expect(skills.length).toBeGreaterThanOrEqual(15);
     });
 
     it('has unique ids', () => {

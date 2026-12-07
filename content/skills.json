@@ -635,7 +635,7 @@
       "scope": "repository remotion-dev/skills",
       "source": "https://api.github.com/repos/remotion-dev/skills/contents/ (read 2026-12-07)",
       "checked_on": "2026-12-07",
-      "note": "No LICENSE file at the repository root. The repo ships a remotion-license skill, and Remotion itself is under the Remotion licence (free for individuals and small companies, paid company licence above its revenue threshold). Check both before commercial use."
+      "note": "No LICENSE file at the repository root. The repo ships a remotion-license skill, and Remotion itself is under the Remotion licence (free for individuals and small companies, paid company licence above its revenue threshold). Terms: https://www.remotion.dev/docs/license. Check both before commercial use."
     },
     "opinions": [
       {
@@ -993,54 +993,6 @@
       "screenshot": "/shots/web-design-guidelines.png",
       "alt": "skills.sh page for web-design-guidelines with install command, summary and audit badges",
       "credit": "Screenshot of https://skills.sh/vercel-labs/agent-skills/web-design-guidelines, captured 2026-12-07"
-    }
-  },
-  {
-    "id": "writing-plans",
-    "name": "writing-plans",
-    "author": "obra (Superpowers)",
-    "category": "planning",
-    "one_liner": "Turns a settled spec into 2-5 minute testable steps.",
-    "what_it_is": "Decomposes requirements into bite-sized tasks, each following red-green-refactor and ending in a commit.",
-    "use_when": "The design is agreed and you need an execution plan an agent can follow without judgement.",
-    "install": "npx skills add https://github.com/obra/superpowers --skill writing-plans",
-    "links": {
-      "repo": "https://github.com/obra/superpowers",
-      "skill_page": "https://skills.sh/obra/superpowers/writing-plans"
-    },
-    "popularity": {
-      "installs": 329000,
-      "installs_weekly": 10300,
-      "source": "openskills (2026-12-06)",
-      "checked_on": "2026-12-07"
-    },
-    "quality": {
-      "blind_test": "3/3 wins vs baseline (skilldemo)"
-    },
-    "trend": {
-      "direction": "up"
-    },
-    "license": {
-      "spdx": "MIT",
-      "scope": "repository obra/superpowers",
-      "source": "https://api.github.com/repos/obra/superpowers/license",
-      "checked_on": "2026-12-07"
-    },
-    "opinions": [
-      {
-        "quote": "Honestly the best skills are the ones you build and maintain yourself. A boilerplate package like superpowers is written to be broadly useful for a lot of different people and workflows, which means it defaults to firing more often and doing more than you specifically need.",
-        "author": "u/actvt_io",
-        "platform": "reddit r/ClaudeCode",
-        "url": "https://www.reddit.com/r/ClaudeCode/comments/1uyy7y1/obrasuperpowers_overkill/oy39q5b/",
-        "score_at_read": 4,
-        "stance": "mixed",
-        "scope_note": "About the Superpowers pack as a whole; no comment names writing-plans on its own."
-      }
-    ],
-    "media": {
-      "screenshot": "/shots/writing-plans.png",
-      "alt": "skills.sh page for the Superpowers writing-plans skill with install command",
-      "credit": "Screenshot of https://skills.sh/obra/superpowers/writing-plans, captured 2026-12-07"
     }
   }
 ]

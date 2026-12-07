@@ -29,3 +29,32 @@ writeFileSync(path, `${JSON.stringify(kept, null, 2)}\n`);
 
 console.log(`filter: kept ${kept.length} of ${rows.length} entries`);
 for (const d of dropped) console.log(`  held back ${d.id} - ${d.reason}`);
+
+// A comparison points at entries by id, so holding an entry back has to hold back
+// the pairs that mention it. A group that falls below two members is dropped whole.
+const comparisonPath = 'content/comparisons.json';
+const comparisons: {
+    group: string;
+    members: string[];
+    pairs: { a: string; b: string; use_a_when: string; use_b_when: string }[];
+    verdict: string;
+}[] = JSON.parse(readFileSync(comparisonPath, 'utf8'));
+
+const liveIds = new Set((kept as { id: string }[]).map((s) => s.id));
+const keptComparisons = [];
+
+for (const c of comparisons) {
+    const members = c.members.filter((m) => liveIds.has(m));
+    const pairs = c.pairs.filter((p) => liveIds.has(p.a) && liveIds.has(p.b));
+    if (members.length < 2 || pairs.length === 0) {
+        console.log(`  dropped comparison ${c.group} - it points at entries that are not published`);
+        continue;
+    }
+    if (members.length !== c.members.length || pairs.length !== c.pairs.length) {
+        console.log(`  trimmed comparison ${c.group} to ${members.length} members, ${pairs.length} pairs`);
+    }
+    keptComparisons.push({ ...c, members, pairs });
+}
+
+writeFileSync(comparisonPath, `${JSON.stringify(keptComparisons, null, 2)}\n`);
+console.log(`filter: kept ${keptComparisons.length} of ${comparisons.length} comparison groups`);

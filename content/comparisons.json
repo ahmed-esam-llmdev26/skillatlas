@@ -4,8 +4,7 @@
     "members": [
       "grill-me",
       "grill-with-docs",
-      "brainstorming",
-      "writing-plans"
+      "brainstorming"
     ],
     "pairs": [
       {
@@ -19,12 +18,6 @@
         "b": "grill-with-docs",
         "use_a_when": "The decisions are for you and this session.",
         "use_b_when": "Other people (or future you) must read why. It writes ADRs and a glossary as it grills."
-      },
-      {
-        "a": "brainstorming",
-        "b": "writing-plans",
-        "use_a_when": "The problem is still fuzzy and approaches are not chosen.",
-        "use_b_when": "The spec is settled and you need 2-5 minute tasks. In Superpowers they run in sequence, not either/or."
       }
     ],
     "verdict": "grill-me for a solo plan you want interrogated; brainstorming when the output must be an approved design; writing-plans only after the design exists."
