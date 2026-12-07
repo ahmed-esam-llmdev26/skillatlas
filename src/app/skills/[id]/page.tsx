@@ -172,7 +172,7 @@ export default async function SkillPage({ params }: { params: Promise<{ id: stri
                             <figure>
                                 <a href={skill.links.skill_page ?? skill.links.repo} target="_blank" rel="noreferrer" className="block">
                                     <img
-                                        src={skill.media.screenshot}
+                                        src={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}${skill.media.screenshot}`}
                                         alt={skill.media.alt}
                                         width={1491}
                                         height={771}
